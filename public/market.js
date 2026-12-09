@@ -689,6 +689,87 @@
   }
 
   
+
+  const notificationWrap = document.getElementById("notificationWrap");
+  const notificationBtn = document.getElementById("notificationBtn");
+  const notificationPanel = document.getElementById("notificationPanel");
+  const notificationCount = document.getElementById("notificationCount");
+  const notificationList = document.getElementById("notificationList");
+  const markNotificationsRead = document.getElementById("markNotificationsRead");
+
+  function notificationTime(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+
+  async function loadNotifications() {
+    if (!notificationWrap) return;
+    try {
+      const response = await fetch("/api/notifications", { cache: "no-store" });
+      if (response.status === 401) { notificationWrap.hidden = true; return; }
+      if (!response.ok) throw new Error("notifications");
+      const data = await response.json();
+      notificationWrap.hidden = false;
+      const unread = Number(data.unreadCount || 0);
+      notificationCount.hidden = unread < 1;
+      notificationCount.textContent = unread > 99 ? "99+" : String(unread);
+      notificationList.replaceChildren();
+      const items = Array.isArray(data.notifications) ? data.notifications : [];
+      if (!items.length) {
+        notificationList.append(node("div", "notification-empty", "You're all caught up."));
+        return;
+      }
+      for (const item of items) {
+        const link = node("a", "notification-item" + (item.read ? "" : " unread"));
+        link.href = item.link || "#";
+        const title = node("strong", "", item.title || "Notification");
+        const message = node("p", "", item.message || "");
+        const time = node("small", "", notificationTime(item.createdAt));
+        link.append(title, message, time);
+        link.addEventListener("click", () => {
+          if (!item.read) fetch("/api/notifications/" + encodeURIComponent(item.id) + "/read", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+          }).catch(() => {});
+        });
+        notificationList.append(link);
+      }
+    } catch {
+      notificationWrap.hidden = false;
+      notificationList.replaceChildren(node("div", "notification-empty", "Notifications are temporarily unavailable."));
+    }
+  }
+
+  if (notificationBtn && notificationPanel) {
+    notificationBtn.addEventListener("click", async () => {
+      const opening = notificationPanel.hidden;
+      notificationPanel.hidden = !opening;
+      notificationBtn.setAttribute("aria-expanded", String(opening));
+      if (opening) await loadNotifications();
+    });
+    document.addEventListener("click", event => {
+      if (!notificationWrap?.contains(event.target)) {
+        notificationPanel.hidden = true;
+        notificationBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+  if (markNotificationsRead) {
+    markNotificationsRead.addEventListener("click", async () => {
+      markNotificationsRead.disabled = true;
+      try {
+        const response = await fetch("/api/notifications/read-all", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+        });
+        if (!response.ok) throw new Error("Could not update notifications.");
+        await loadNotifications();
+      } catch (error) { toast(error.message); }
+      finally { markNotificationsRead.disabled = false; }
+    });
+  }
+  loadNotifications();
+  window.setInterval(loadNotifications, 60000);
+
   const pathSlug = decodeURIComponent(window.location.pathname.split("/").filter(Boolean).join("/"));
   const mainRoutes = ["marketplace", "friends", "activity", "profile", "rankings", "friends-market"];
   const isPublicProfile = Boolean(pathSlug && !mainRoutes.includes(pathSlug) && !pathSlug.includes("/"));
