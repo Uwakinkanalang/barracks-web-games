@@ -275,17 +275,44 @@
       panel.append(main, value);
 
       const aboutEditor = node("section", "about-editor");
-      aboutEditor.append(node("div", "about-editor-head", "About Me"));
-      aboutEditor.append(node("p", "profile-sub", "Tell other Barracks members a little about yourself. This appears on your public profile."));
+      const aboutHead = node("div", "about-editor-head");
+      aboutHead.append(node("strong", "", "About Me"));
+      const editAbout = node("button", "about-edit", "Edit");
+      editAbout.type = "button";
+      aboutHead.append(editAbout);
+      aboutEditor.append(aboutHead);
+
+      const aboutDisplay = node("p", "about-display", profile.aboutMe || "You haven't added an About Me yet.");
+      aboutEditor.append(aboutDisplay);
+      const aboutForm = node("div", "about-form");
+      aboutForm.hidden = true;
+      aboutForm.append(node("p", "profile-sub", "Tell other Barracks members a little about yourself. This appears on your public profile."));
       const aboutInput = node("textarea", "about-input");
       aboutInput.maxLength = 500;
       aboutInput.placeholder = "Write something about yourself…";
       aboutInput.value = profile.aboutMe || "";
       const aboutFooter = node("div", "about-editor-footer");
       const aboutCount = node("small", "about-count", aboutInput.value.length + "/500");
-      const aboutSave = node("button", "about-save", "Save About Me");
+      const aboutActions = node("div", "about-editor-actions");
+      const aboutCancel = node("button", "about-cancel", "Cancel");
+      aboutCancel.type = "button";
+      const aboutSave = node("button", "about-save", "Save");
       aboutSave.type = "button";
       aboutInput.addEventListener("input", () => { aboutCount.textContent = aboutInput.value.length + "/500"; });
+      editAbout.addEventListener("click", () => {
+        aboutInput.value = profile.aboutMe || "";
+        aboutCount.textContent = aboutInput.value.length + "/500";
+        aboutDisplay.hidden = true;
+        aboutForm.hidden = false;
+        editAbout.hidden = true;
+        aboutInput.focus();
+      });
+      aboutCancel.addEventListener("click", () => {
+        aboutForm.hidden = true;
+        aboutDisplay.hidden = false;
+        editAbout.hidden = false;
+        aboutInput.value = profile.aboutMe || "";
+      });
       aboutSave.addEventListener("click", async () => {
         aboutSave.disabled = true;
         aboutSave.textContent = "Saving…";
@@ -297,18 +324,22 @@
           const result = await saved.json();
           if (!saved.ok) throw new Error(result.error || "Could not save About Me.");
           profile.aboutMe = result.aboutMe;
-          aboutInput.value = result.aboutMe;
-          aboutCount.textContent = result.aboutMe.length + "/500";
+          aboutDisplay.textContent = result.aboutMe || "You haven't added an About Me yet.";
+          aboutForm.hidden = true;
+          aboutDisplay.hidden = false;
+          editAbout.hidden = false;
           toast("About Me saved.");
         } catch (error) {
           window.alert(error.message || "Could not save About Me.");
         } finally {
           aboutSave.disabled = false;
-          aboutSave.textContent = "Save About Me";
+          aboutSave.textContent = "Save";
         }
       });
-      aboutFooter.append(aboutCount, aboutSave);
-      aboutEditor.append(aboutInput, aboutFooter);
+      aboutActions.append(aboutCancel, aboutSave);
+      aboutFooter.append(aboutCount, aboutActions);
+      aboutForm.append(aboutInput, aboutFooter);
+      aboutEditor.append(aboutForm);
       panel.append(aboutEditor);
 
       if (ownerPanel) {
@@ -466,7 +497,37 @@
       if (String(profile.aboutMe || "").trim()) {
         const aboutPanel = node("section", "public-profile-panel public-about-panel");
         aboutPanel.append(node("h2", "", "About Me"));
-        aboutPanel.append(node("p", "public-about-text", profile.aboutMe));
+        const aboutText = node("p", "public-about-text");
+        const urlPattern = /(https?:\\/\\/[^\\s<]+|www\\.[^\\s<]+)/gi;
+        const content = String(profile.aboutMe);
+        let last = 0;
+        for (const match of content.matchAll(urlPattern)) {
+          const index = match.index;
+          if (index > last) aboutText.append(document.createTextNode(content.slice(last, index)));
+          let rawUrl = match[0];
+          let trailing = "";
+          while (/[),.!?;:]$/.test(rawUrl)) {
+            trailing = rawUrl.slice(-1) + trailing;
+            rawUrl = rawUrl.slice(0, -1);
+          }
+          const href = /^https?:\\/\\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+          try {
+            const parsed = new URL(href);
+            if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+              const link = node("a", "about-link", rawUrl);
+              link.href = parsed.href;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              aboutText.append(link);
+            } else aboutText.append(document.createTextNode(rawUrl));
+          } catch {
+            aboutText.append(document.createTextNode(rawUrl));
+          }
+          if (trailing) aboutText.append(document.createTextNode(trailing));
+          last = index + match[0].length;
+        }
+        if (last < content.length) aboutText.append(document.createTextNode(content.slice(last)));
+        aboutPanel.append(aboutText);
         page.append(aboutPanel);
       }
 
