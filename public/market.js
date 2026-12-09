@@ -2,6 +2,8 @@
   const cards = document.getElementById("marketCards");
   const panel = document.getElementById("profilePanel");
   const money = value => new Intl.NumberFormat("en-PH").format(Number(value || 0));
+  const walletDisplay = document.getElementById("walletDisplay");
+  const walletAmount = document.getElementById("walletAmount");
   const node = (tag, cls, text) => {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -42,19 +44,57 @@
         const meta = node("div", "meta", "♥ " + Number(listing.popularity || 0) + " popularity");
         const bottom = node("div", "memberbottom");
         bottom.append(node("span", "price", "₱ " + money(listing.price_bcash)));
-        const view = node("button", "buy", "View profile");
-        view.type = "button";
-        view.addEventListener("click", () => {
-          window.location.hash = "profile";
-          document.querySelector('[data-tab="profile"]')?.click();
+        const buy = node("button", "buy", listing.isMine ? "Your listing" : "Buy member");
+        buy.type = "button";
+        buy.disabled = Boolean(listing.isMine);
+        buy.addEventListener("click", async () => {
+          const me = await fetch("/api/me");
+          if (!me.ok) { window.alert("Please sign in with Discord before buying."); return; }
+          if (!window.confirm("Buy " + (listing.display_name || "this member") + " for ₱" + money(listing.price_bcash) + "? The amount will be transferred from your Barracks wallet to the seller.")) return;
+          buy.disabled = true;
+          try {
+            const result = await fetch("/api/marketplace/purchase", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ listingId: Number(listing.id) })
+            });
+            const body = await result.json();
+            if (result.status === 202 || body.pending) {
+              window.alert(body.message || "Purchase is processing safely. Please retry shortly.");
+            } else if (!result.ok) {
+              throw new Error(body.error || "Purchase failed.");
+            } else {
+              window.alert("Purchase complete! ₱" + money(body.priceBcash) + " was transferred to the seller.");
+            }
+            await loadWallet();
+            await loadMarket();
+          } catch (error) {
+            window.alert(error.message || "Purchase could not be completed.");
+          } finally {
+            buy.disabled = false;
+          }
         });
-        bottom.append(view);
+        bottom.append(buy);
         body.append(top, meta, bottom);
         article.append(portrait, body);
         cards.append(article);
       }
     } catch {
       empty(cards, "The marketplace could not be loaded. Please refresh and try again.");
+    }
+  }
+  async function loadWallet() {
+    if (!walletDisplay || !walletAmount) return;
+    try {
+      const me = await fetch("/api/me");
+      if (!me.ok) { walletDisplay.hidden = true; return; }
+      const response = await fetch("/api/wallet");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "wallet");
+      walletAmount.textContent = money(data.wallet);
+      walletDisplay.hidden = false;
+    } catch {
+      walletDisplay.hidden = true;
     }
   }
   async function loadProfile() {
@@ -87,7 +127,7 @@
       price.required = true;
       price.value = profile.listing ? profile.listing.priceBcash : "10000";
       price.style.width = "100%";
-      const help = node("p", "", "Listing is free. This sets the in-game price other members will see. No bCash is charged or transferred at this stage.");
+      const help = node("p", "", "Listing is free. When another member buys you, the full listed amount is transferred from their Barracks wallet to yours.");
       help.style.cssText = "color:var(--muted);font-size:11px";
       const actions = node("div");
       actions.style.cssText = "display:flex;gap:9px;flex-wrap:wrap;margin-top:14px";
@@ -140,6 +180,7 @@
   }
   loadMarket();
   loadProfile();
+  loadWallet();
   document.querySelectorAll('[data-tab="profile"]').forEach(button => {
     button.addEventListener("click", loadProfile);
   });
