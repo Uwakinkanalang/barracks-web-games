@@ -263,7 +263,7 @@
       main.append(avatarFor(profile.avatarUrl, profile.displayName));
       const identity = node("div");
       identity.append(node("h3", "profile-name", profile.displayName));
-      identity.append(node("p", "profile-sub", "Barracks member · Automatically registered in the market"));
+      identity.append(node("p", "profile-sub", ""));
       const tags = node("div", "profile-tags");
       tags.append(node("span", "profile-tag", "♥ " + Number(profile.popularity || 0) + " POPULARITY"));
       tags.append(node("span", "profile-tag", "MARKET MEMBER"));
@@ -271,7 +271,7 @@
       const value = node("div", "profile-value");
       const valueInfo = node("div");
       valueInfo.append(node("span", "", "Current market value"), node("strong", "", "₱ " + money(profile.listing?.priceBcash || 10000)));
-      value.append(valueInfo, node("span", "", "Always available"));
+      value.append(valueInfo);
       panel.append(main, value);
 
       if (ownerPanel) {
@@ -388,6 +388,29 @@
       const identity = node("div");
       identity.append(node("h1", "", profile.displayName));
       identity.append(node("p", "public-profile-sub", "♥ " + Number(profile.popularity || 0) + " popularity · Market value ₱ " + money(profile.listing?.priceBcash || 10000)));
+      const heartButton = node("button", "heart-button", (profile.heartedByMe ? "♥ Hearted · " : "♥ Give a heart · ") + Number(profile.popularity || 0));
+      heartButton.type = "button";
+      heartButton.disabled = Boolean(profile.heartedByMe || profile.isOwnProfile);
+      if (profile.isOwnProfile) heartButton.textContent = "♥ Your profile · " + Number(profile.popularity || 0);
+      heartButton.addEventListener("click", async () => {
+        heartButton.disabled = true;
+        try {
+          const heartResponse = await fetch("/api/profiles/" + encodeURIComponent(slug) + "/heart", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+          });
+          const heartResult = await heartResponse.json();
+          if (!heartResponse.ok) throw new Error(heartResult.error || "Could not give this profile a heart.");
+          profile.heartedByMe = true;
+          profile.popularity = Number(heartResult.popularity || 0);
+          heartButton.textContent = "♥ Hearted · " + profile.popularity;
+          identity.querySelector(".public-profile-sub").textContent = "♥ " + profile.popularity + " popularity · Market value ₱ " + money(profile.listing?.priceBcash || 10000);
+          toast("You gave " + profile.displayName + " a heart!");
+        } catch (error) {
+          heartButton.disabled = false;
+          window.alert(error.message || "Could not give this profile a heart.");
+        }
+      });
+      identity.append(heartButton);
       const actions = node("div", "public-profile-actions");
       const share = node("a", "", "Copy profile link");
       share.href = "#";
