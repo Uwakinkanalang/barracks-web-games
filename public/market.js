@@ -113,7 +113,7 @@
         body.append(top, meta, bottom); article.append(portrait, body); target.append(article);
       }
       const count = document.getElementById("ownedCount");
-      if (count) count.textContent = items.length + " / 10";
+      if (count) count.textContent = items.filter(item => !item.isSelf).length + " / 10";
     } catch { empty(target, "Your collection could not be loaded. Sign in and refresh."); }
   }
   async function loadActivity() {
