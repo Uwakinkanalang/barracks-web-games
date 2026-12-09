@@ -274,22 +274,6 @@
       value.append(valueInfo, node("span", "", "Always available"));
       panel.append(main, value);
 
-      const share = node("div", "profile-share");
-      const shareRow = node("div", "profile-share-row");
-      const linkInput = node("input");
-      linkInput.value = window.location.origin + "/" + profile.profileSlug;
-      linkInput.readOnly = true;
-      linkInput.setAttribute("aria-label", "Your Discord username profile URL");
-      const copyLink = node("button", "", "Copy link");
-      copyLink.type = "button";
-      copyLink.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(linkInput.value); toast("Profile link copied."); }
-        catch { linkInput.select(); toast("Select and copy your profile link."); }
-      });
-      shareRow.append(linkInput, copyLink);
-      share.append(shareRow);
-      panel.append(share);
-
       if (ownerPanel) {
         ownerPanel.replaceChildren(node("div", "owner-kicker", "My owner"));
         const owner = profile.owner;
