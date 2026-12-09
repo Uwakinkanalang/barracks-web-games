@@ -141,18 +141,19 @@ app.get("/auth/discord/callback", async (req, res) => {
       ? "https://cdn.discordapp.com/avatars/" + discordUser.id + "/" + discordUser.avatar + ".png?size=128"
       : null;
     const displayName = String(discordUser.global_name || discordUser.username || "Barracks Member").slice(0, 80);
-    const baseSlug = String(discordUser.username || displayName).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "member";
-    const slugTaken = await pool.query("SELECT 1 FROM game_users WHERE profile_slug = $1 AND discord_id <> $2 LIMIT 1", [baseSlug, discordUser.id]);
-    const profileSlug = slugTaken.rowCount ? (baseSlug.slice(0, 25) + "-" + String(discordUser.id).slice(-6)) : baseSlug;
+    const discordUsername = String(discordUser.username || "member").toLowerCase();
+    const profileSlug = discordUsername;
     const saved = await pool.query(
-      `INSERT INTO game_users (discord_id, display_name, avatar_url, profile_slug)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO game_users (discord_id, display_name, avatar_url, discord_username, profile_slug)
+       VALUES ($1, $2, $3, $4, $4)
        ON CONFLICT (discord_id) DO UPDATE SET
          display_name = EXCLUDED.display_name,
          avatar_url = EXCLUDED.avatar_url,
+         discord_username = EXCLUDED.discord_username,
+         profile_slug = EXCLUDED.profile_slug,
          updated_at = now()
        RETURNING id, discord_id, display_name, avatar_url, profile_slug`,
-      [discordUser.id, displayName, avatar, profileSlug]
+      [discordUser.id, displayName, avatar, discordUsername]
     );
     const session = issueSession(saved.rows[0]);
     res.setHeader("Set-Cookie", COOKIE + "=" + encodeURIComponent(session) + "; " + cookieFlags + "; Max-Age=" + SESSION_TTL);
@@ -236,29 +237,6 @@ app.get("/api/profile", async (req, res) => {
   } catch (error) {
     console.error("[MARKETPLACE] Profile lookup failed:", error.message);
     res.status(500).json({ error: "Could not load your game profile." });
-  }
-});
-
-app.put("/api/profile/slug", async (req, res) => {
-  const session = requireSession(req, res);
-  if (!session) return;
-  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
-  const slug = String(req.body?.slug || "").trim().toLowerCase();
-  if (!/^[a-z0-9](?:[a-z0-9-]{1,22}[a-z0-9])$/.test(slug) ||
-      ["api", "auth", "health", "friends-market", "dashboard", "login", "logout"].includes(slug)) {
-    return res.status(400).json({ error: "Use 3–24 characters: lowercase letters, numbers and hyphens." });
-  }
-  try {
-    const updated = await pool.query(
-      "UPDATE game_users SET profile_slug = $2, updated_at = now() WHERE id = $1 RETURNING profile_slug",
-      [session.sub, slug]
-    );
-    if (!updated.rowCount) return res.status(404).json({ error: "Profile not found." });
-    res.json({ ok: true, profileSlug: updated.rows[0].profile_slug, profileUrl: "/" + updated.rows[0].profile_slug });
-  } catch (error) {
-    if (error.code === "23505") return res.status(409).json({ error: "That profile URL is already taken. Try another one." });
-    console.error("[MARKETPLACE] Profile URL update failed:", error.message);
-    res.status(500).json({ error: "Could not update your profile URL." });
   }
 });
 
