@@ -402,6 +402,91 @@
       musicEditor.append(musicForm);
       panel.append(musicEditor);
 
+      const backgroundEditor = node("section", "about-editor profile-background-editor");
+      const backgroundHead = node("div", "about-editor-head");
+      backgroundHead.append(node("strong", "", "Profile Background"));
+      const editBackground = node("button", "about-edit", "Edit");
+      editBackground.type = "button";
+      backgroundHead.append(editBackground);
+      backgroundEditor.append(backgroundHead);
+      const backgroundForm = node("div");
+      backgroundForm.hidden = true;
+      backgroundForm.append(node("p", "profile-sub", "Paste a public HTTPS image link. The image is hosted externally; only its URL is saved here."));
+      const backgroundInput = node("input");
+      backgroundInput.type = "url";
+      backgroundInput.className = "about-input";
+      backgroundInput.style.minHeight = "44px";
+      backgroundInput.placeholder = "https://example.com/your-background.jpg";
+      backgroundInput.value = profile.backgroundUrl || "";
+      backgroundInput.maxLength = 2048;
+      const backgroundPreview = node("div", "profile-background-preview");
+      backgroundPreview.textContent = "Background preview";
+      const updateBackgroundPreview = () => {
+        const value = backgroundInput.value.trim();
+        try {
+          const parsed = new URL(value);
+          if (parsed.protocol !== "https:") throw new Error("https");
+          backgroundPreview.style.backgroundImage = "linear-gradient(#07100a66,#07100a66),url(" + JSON.stringify(parsed.href) + ")";
+          backgroundPreview.textContent = "";
+        } catch {
+          backgroundPreview.style.backgroundImage = "";
+          backgroundPreview.textContent = "Paste a valid HTTPS image URL to preview it.";
+        }
+      };
+      backgroundInput.addEventListener("input", updateBackgroundPreview);
+      backgroundForm.append(backgroundInput, backgroundPreview);
+      const backgroundActions = node("div", "about-editor-actions");
+      backgroundActions.style.marginTop = "10px";
+      const backgroundCancel = node("button", "about-cancel", "Cancel");
+      backgroundCancel.type = "button";
+      const backgroundRemove = node("button", "about-cancel", "Remove");
+      backgroundRemove.type = "button";
+      const backgroundSave = node("button", "about-save", "Save Background");
+      backgroundSave.type = "button";
+      backgroundActions.append(backgroundCancel, backgroundRemove, backgroundSave);
+      backgroundForm.append(backgroundActions);
+      editBackground.addEventListener("click", () => {
+        backgroundInput.value = profile.backgroundUrl || "";
+        updateBackgroundPreview();
+        backgroundForm.hidden = false;
+        editBackground.hidden = true;
+        backgroundInput.focus();
+      });
+      backgroundCancel.addEventListener("click", () => {
+        backgroundForm.hidden = true;
+        editBackground.hidden = false;
+        backgroundInput.value = profile.backgroundUrl || "";
+      });
+      async function saveProfileBackground(url) {
+        backgroundSave.disabled = true;
+        backgroundRemove.disabled = true;
+        backgroundSave.textContent = "Saving…";
+        try {
+          const response = await fetch("/api/profile/background", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Could not save profile background.");
+          profile.backgroundUrl = result.backgroundUrl || "";
+          backgroundInput.value = profile.backgroundUrl;
+          backgroundForm.hidden = true;
+          editBackground.hidden = false;
+          toast(result.message || "Profile background updated.");
+        } catch (error) {
+          window.alert(error.message || "Could not save profile background.");
+        } finally {
+          backgroundSave.disabled = false;
+          backgroundRemove.disabled = false;
+          backgroundSave.textContent = "Save Background";
+        }
+      }
+      backgroundSave.addEventListener("click", () => saveProfileBackground(backgroundInput.value.trim()));
+      backgroundRemove.addEventListener("click", () => saveProfileBackground(""));
+      backgroundEditor.append(backgroundForm);
+      panel.append(backgroundEditor);
+
       if (ownerPanel) {
         ownerPanel.replaceChildren(node("div", "owner-kicker", "My owner"));
         const owner = profile.owner;
@@ -517,6 +602,11 @@
       topInfo.append(node("p", "public-profile-sub", "A member of the Barracks Friends Market community."));
       top.append(topInfo);
       const hero = node("div", "public-profile-hero");
+      if (profile.backgroundUrl) {
+        hero.style.backgroundImage = "linear-gradient(90deg,rgba(7,13,8,.88),rgba(7,13,8,.55)),url(" + JSON.stringify(profile.backgroundUrl) + ")";
+        hero.style.backgroundSize = "cover";
+        hero.style.backgroundPosition = "center";
+      }
       hero.append(avatarFor(profile.avatarUrl, profile.displayName));
       const identity = node("div");
       identity.append(node("h1", "", profile.displayName));
