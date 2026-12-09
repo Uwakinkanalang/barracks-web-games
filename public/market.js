@@ -263,7 +263,6 @@
       main.append(avatarFor(profile.avatarUrl, profile.displayName));
       const identity = node("div");
       identity.append(node("h3", "profile-name", profile.displayName));
-      identity.append(node("p", "profile-sub", ""));
       const tags = node("div", "profile-tags");
       tags.append(node("span", "profile-tag", "♥ " + Number(profile.popularity || 0) + " POPULARITY"));
       tags.append(node("span", "profile-tag", "MARKET MEMBER"));
