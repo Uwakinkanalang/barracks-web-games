@@ -202,6 +202,7 @@ app.get("/api/profile", async (req, res) => {
   const session = requireSession(req, res);
   if (!session) return;
   try {
+    await ensureMarketProfiles();
     const q = await pool.query(
       `SELECT u.display_name, u.avatar_url, u.popularity,
               l.id AS listing_id, l.price_bcash, l.status AS listing_status
@@ -232,6 +233,7 @@ app.get("/api/collection", async (req, res) => {
   const session = requireSession(req, res);
   if (!session) return;
   try {
+    await ensureMarketProfiles();
     const q = await pool.query(
       `SELECT u.id AS character_id, u.display_name, u.avatar_url,
               latest.id AS listing_id, latest.price_bcash, latest.status,
@@ -242,7 +244,7 @@ app.get("/api/collection", async (req, res) => {
          FROM market_listings WHERE user_id = u.id
          ORDER BY created_at DESC, id DESC LIMIT 1
        ) latest ON true
-       WHERE u.id = $1 OR latest.owner_user_id = $1
+       WHERE latest.owner_user_id = $1
        ORDER BY (u.id = $1) DESC, u.display_name ASC`,
       [session.sub]
     );
@@ -343,7 +345,7 @@ app.post("/api/marketplace/purchase", async (req, res) => {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "Your offer must be higher than the current price of ₱ " + new Intl.NumberFormat("en-PH").format(Number(listing.price_bcash)) + "." });
     }
-    if (String(listing.character_discord_id) === String(session.discordId) || String(listing.seller_discord_id) === String(session.discordId)) {
+    if (String(listing.seller_discord_id) === String(session.discordId)) {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "You cannot buy your own listing." });
     }
