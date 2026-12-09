@@ -482,17 +482,6 @@ function parseProfileMusicUrl(value) {
   try { parsed = new URL(value.trim()); } catch { return null; }
   if (parsed.protocol !== "https:") return null;
   const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
-  if (["youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"].includes(host)) {
-    let videoId = "";
-    if (host === "youtu.be") videoId = parsed.pathname.split("/").filter(Boolean)[0] || "";
-    else if (parsed.pathname === "/watch") videoId = parsed.searchParams.get("v") || "";
-    else {
-      const match = parsed.pathname.match(/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})/);
-      if (match) videoId = match[1];
-    }
-    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
-    return { provider: "youtube", sourceUrl: parsed.href, embedUrl: "https://www.youtube-nocookie.com/embed/" + videoId + "?playsinline=1" };
-  }
   if (host === "open.spotify.com") {
     const match = parsed.pathname.match(/^\/(?:intl-[a-z]{2}\/)?(track|album|playlist)\/([A-Za-z0-9]{22})\/?$/i);
     if (!match) return null;
@@ -611,7 +600,7 @@ app.put("/api/profile/music", async (req, res) => {
       return res.json({ ok: true, music: null, message: "Profile music removed." });
     }
     const music = parseProfileMusicUrl(rawUrl);
-    if (!music) return res.status(400).json({ error: "Paste a valid YouTube video or Spotify track, album, or playlist link." });
+    if (!music) return res.status(400).json({ error: "Only Spotify track, album, or playlist links are supported for music-only profiles." });
     await pool.query(
       `INSERT INTO profile_music (user_id, provider, source_url, embed_url, updated_at)
        VALUES ($1, $2, $3, $4, now())
