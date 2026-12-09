@@ -60,7 +60,7 @@
   async function loadWallet() {
     if (!walletDisplay || !walletAmount) return;
     try {
-      const me = await fetch("/api/me");
+      const me = await fetch("/api/me", { cache: "no-store" });
       if (!me.ok) { walletDisplay.hidden = true; return; }
       walletDisplay.hidden = false;
       walletPrefix.hidden = true;
