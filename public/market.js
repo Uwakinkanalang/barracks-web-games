@@ -389,24 +389,28 @@
       identity.append(node("p", "public-profile-sub", "♥ " + Number(profile.popularity || 0) + " popularity · Market value ₱ " + money(profile.listing?.priceBcash || 10000)));
       const heartButton = node("button", "heart-button", (profile.heartedByMe ? "♥ Hearted · " : "♥ Give a heart · ") + Number(profile.popularity || 0));
       heartButton.type = "button";
-      heartButton.disabled = Boolean(profile.heartedByMe || profile.isOwnProfile);
+      heartButton.disabled = Boolean(profile.isOwnProfile);
       if (profile.isOwnProfile) heartButton.textContent = "♥ Your profile · " + Number(profile.popularity || 0);
       heartButton.addEventListener("click", async () => {
+        if (profile.isOwnProfile || heartButton.dataset.busy === "true") return;
+        heartButton.dataset.busy = "true";
         heartButton.disabled = true;
         try {
           const heartResponse = await fetch("/api/profiles/" + encodeURIComponent(slug) + "/heart", {
             method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
           });
           const heartResult = await heartResponse.json();
-          if (!heartResponse.ok) throw new Error(heartResult.error || "Could not give this profile a heart.");
-          profile.heartedByMe = true;
+          if (!heartResponse.ok) throw new Error(heartResult.error || "Could not update this profile heart.");
+          profile.heartedByMe = Boolean(heartResult.hearted);
           profile.popularity = Number(heartResult.popularity || 0);
-          heartButton.textContent = "♥ Hearted · " + profile.popularity;
+          heartButton.textContent = (profile.heartedByMe ? "♥ Hearted · " : "♡ Give a heart · ") + profile.popularity;
           identity.querySelector(".public-profile-sub").textContent = "♥ " + profile.popularity + " popularity · Market value ₱ " + money(profile.listing?.priceBcash || 10000);
-          toast("You gave " + profile.displayName + " a heart!");
+          toast(profile.heartedByMe ? "You gave " + profile.displayName + " a heart!" : "You removed your heart from " + profile.displayName + ".");
         } catch (error) {
-          heartButton.disabled = false;
-          window.alert(error.message || "Could not give this profile a heart.");
+          window.alert(error.message || "Could not update this profile heart.");
+        } finally {
+          heartButton.dataset.busy = "false";
+          heartButton.disabled = Boolean(profile.isOwnProfile);
         }
       });
       identity.append(heartButton);
