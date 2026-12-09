@@ -222,6 +222,40 @@ app.get("/api/profile", async (req, res) => {
   }
 });
 
+app.get("/api/collection", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  try {
+    const q = await pool.query(
+      \`SELECT u.id AS character_id, u.display_name, u.avatar_url,
+              latest.id AS listing_id, latest.price_bcash, latest.status,
+              latest.owner_user_id
+       FROM game_users u
+       LEFT JOIN LATERAL (
+         SELECT id, price_bcash, status, owner_user_id
+         FROM market_listings WHERE user_id = u.id
+         ORDER BY created_at DESC, id DESC LIMIT 1
+       ) latest ON true
+       WHERE u.id = $1 OR latest.owner_user_id = $1
+       ORDER BY (u.id = $1) DESC, u.display_name ASC\`,
+      [session.sub]
+    );
+    res.json({ collection: q.rows.map(row => ({
+      characterId: String(row.character_id),
+      displayName: row.display_name,
+      avatarUrl: row.avatar_url,
+      listingId: row.listing_id ? String(row.listing_id) : null,
+      priceBcash: row.price_bcash === null ? null : Number(row.price_bcash),
+      listingStatus: row.status || null,
+      isSelf: String(row.character_id) === String(session.sub),
+      isListed: row.status === "listed"
+    }))});
+  } catch (error) {
+    console.error("[MARKETPLACE] Collection lookup failed:", error.message);
+    res.status(500).json({ error: "Could not load your collection." });
+  }
+});
+
 app.post("/api/listings", async (req, res) => {
   const session = requireSession(req, res);
   if (!session) return;
