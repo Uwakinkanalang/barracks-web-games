@@ -536,7 +536,7 @@ app.get("/api/marketplace", async (req, res) => {
            SELECT 1 FROM market_purchases p
            WHERE p.listing_id = l.id AND p.status = 'pending'
          )
-       ORDER BY l.created_at DESC LIMIT 50`
+       ORDER BY l.created_at DESC`
     );
     const session = readSession(req);
     res.json({ listings: q.rows.map(({ owner_user_id, character_user_id, ...listing }) => ({ ...listing, isMine: Boolean(session && String(session.sub) === String(owner_user_id)), characterId: String(character_user_id) })) });
