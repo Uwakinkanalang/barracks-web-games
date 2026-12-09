@@ -143,6 +143,13 @@ app.get("/auth/discord/callback", async (req, res) => {
     const displayName = String(discordUser.global_name || discordUser.username || "Barracks Member").slice(0, 80);
     const discordUsername = String(discordUser.username || "member").toLowerCase();
     const profileSlug = discordUsername;
+    await pool.query(
+      `INSERT INTO profile_slug_aliases (slug, user_id)
+       SELECT profile_slug, id FROM game_users
+       WHERE discord_id = $1 AND profile_slug IS NOT NULL AND profile_slug <> $2
+       ON CONFLICT (slug) DO NOTHING`,
+      [discordUser.id, profileSlug]
+    );
     const saved = await pool.query(
       `INSERT INTO game_users (discord_id, display_name, avatar_url, discord_username, profile_slug)
        VALUES ($1, $2, $3, $4, $4)
@@ -257,7 +264,16 @@ app.get("/api/profiles/:slug", async (req, res) => {
        WHERE u.profile_slug = $1`,
       [req.params.slug]
     );
-    if (!result.rowCount) return res.status(404).json({ error: "Profile not found." });
+    if (!result.rowCount) {
+      const alias = await pool.query(
+        `SELECT u.profile_slug FROM profile_slug_aliases a
+         JOIN game_users u ON u.id = a.user_id
+         WHERE a.slug = $1 LIMIT 1`,
+        [req.params.slug]
+      );
+      if (alias.rowCount) return res.json({ redirectTo: "/" + alias.rows[0].profile_slug });
+      return res.status(404).json({ error: "Profile not found." });
+    }
     const row = result.rows[0];
     const owned = await pool.query(
       `SELECT u.display_name, u.avatar_url, latest.price_bcash, u.profile_slug
