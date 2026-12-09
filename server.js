@@ -256,6 +256,7 @@ app.get("/api/profile", async (req, res) => {
     if (!q.rowCount) return res.status(404).json({ error: "Game profile not found." });
     const row = q.rows[0];
     const about = await pool.query("SELECT about_me FROM profile_about_me WHERE user_id = $1", [session.sub]);
+    const clan = await getBarracksClan(session.discordId);
     res.json({ profile: {
       displayName: row.display_name,
       avatarUrl: row.avatar_url,
@@ -263,6 +264,7 @@ app.get("/api/profile", async (req, res) => {
       profileUrl: "/" + row.profile_slug,
       popularity: row.popularity,
       aboutMe: about.rows[0]?.about_me || "",
+      clan,
       listing: row.listing_id ? { id: row.listing_id, priceBcash: row.price_bcash, status: row.listing_status } : null,
       owner: row.owner_name ? { displayName: row.owner_name, avatarUrl: row.owner_avatar_url, profileSlug: row.owner_profile_slug, isSelf: Boolean(row.is_self_owner) } : null
     }});
@@ -301,7 +303,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
     await ensureProfileAboutMe();
     const viewer = readSession(req);
     const result = await pool.query(
-      `SELECT u.id, u.display_name, u.avatar_url,
+      `SELECT u.id, u.discord_id, u.display_name, u.avatar_url,
               (SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = u.id) AS popularity,
               EXISTS (SELECT 1 FROM profile_hearts h WHERE h.profile_user_id = u.id AND h.giver_user_id = $2) AS hearted_by_me,
               (u.id = $2) AS is_own_profile,
@@ -330,6 +332,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
     }
     const row = result.rows[0];
     const about = await pool.query("SELECT about_me FROM profile_about_me WHERE user_id = $1", [row.id]);
+    const clan = await getBarracksClan(row.discord_id);
     const owned = await pool.query(
       `SELECT u.display_name, u.avatar_url, latest.price_bcash, u.profile_slug
        FROM game_users u
@@ -347,6 +350,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
       avatarUrl: row.avatar_url,
       popularity: Number(row.popularity || 0),
       aboutMe: about.rows[0]?.about_me || "",
+      clan,
       heartedByMe: Boolean(row.hearted_by_me),
       isOwnProfile: Boolean(row.is_own_profile),
       profileSlug: row.profile_slug,
@@ -522,6 +526,22 @@ app.get("/api/collection", async (req, res) => {
 
 app.post("/api/listings", (_req, res) => res.status(410).json({ error: "Members are permanently available in the market. Manual listings are no longer used." }));
 app.delete("/api/listings/me", (_req, res) => res.status(410).json({ error: "Members cannot be removed from the market." }));
+
+async function getBarracksClan(discordId) {
+  try {
+    const { response, body } = await botMarketplaceRequest(
+      "/internal/marketplace/clan/" + encodeURIComponent(discordId)
+    );
+    if (!response.ok) {
+      console.error("[MARKETPLACE] Clan lookup returned:", response.status, body.error || "unknown error");
+      return null;
+    }
+    return body.clan || null;
+  } catch (error) {
+    console.error("[MARKETPLACE] Clan lookup unavailable:", error.message);
+    return null;
+  }
+}
 
 async function botMarketplaceRequest(pathname, options = {}) {
   const base = process.env.BOT_API_BASE_URL;
