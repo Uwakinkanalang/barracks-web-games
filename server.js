@@ -489,17 +489,18 @@ app.post("/api/marketplace/purchase", async (req, res) => {
   }
 });
 
-app.get("/api/marketplace", async (_req, res) => {
+app.get("/api/marketplace", async (req, res) => {
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
     const q = await pool.query(
-      `SELECT l.id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at
+      `SELECT l.id, l.user_id AS owner_user_id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at
        FROM market_listings l
        JOIN game_users u ON u.id = l.user_id
        WHERE l.status = 'listed'
        ORDER BY l.created_at DESC LIMIT 50`
     );
-    res.json({ listings: q.rows });
+    const session = readSession(req);
+    res.json({ listings: q.rows.map(({ owner_user_id, ...listing }) => ({ ...listing, isMine: Boolean(session && String(session.sub) === String(owner_user_id)) })) });
   } catch {
     res.status(500).json({ error: "Could not load marketplace." });
   }
