@@ -88,7 +88,7 @@ app.get("/health", async (_req, res) => {
 
 app.get("/api/status", (_req, res) => res.json({
   game: "Barracks Friends Market",
-  version: "0.2.0",
+  version: "0.3.0",
   databaseConfigured: Boolean(pool),
   discordLoginConfigured: discordConfigured()
 }));
