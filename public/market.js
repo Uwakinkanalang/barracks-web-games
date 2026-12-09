@@ -7,6 +7,7 @@
   const money = value => new Intl.NumberFormat("en-PH").format(Number(value || 0));
   const walletDisplay = document.getElementById("walletDisplay");
   const walletAmount = document.getElementById("walletAmount");
+  const walletPrefix = document.getElementById("walletPrefix");
   const node = (tag, cls, text) => {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -61,13 +62,20 @@
     try {
       const me = await fetch("/api/me");
       if (!me.ok) { walletDisplay.hidden = true; return; }
-      const response = await fetch("/api/wallet");
+      walletDisplay.hidden = false;
+      walletPrefix.hidden = true;
+      walletAmount.textContent = "Loading…";
+      const response = await fetch("/api/wallet", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "wallet");
+      if (!Number.isSafeInteger(Number(data.wallet)) || Number(data.wallet) < 0) throw new Error("Invalid wallet response");
       walletAmount.textContent = money(data.wallet);
+      walletPrefix.hidden = false;
       walletDisplay.hidden = false;
     } catch {
-      walletDisplay.hidden = true;
+      walletPrefix.hidden = true;
+      walletAmount.textContent = "Wallet unavailable";
+      walletDisplay.hidden = false;
     }
   }
   async function loadProfile() {
