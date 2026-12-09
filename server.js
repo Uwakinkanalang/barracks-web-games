@@ -209,13 +209,26 @@ async function ensureMarketProfiles() {
   await pool.query("INSERT INTO market_listings (user_id, owner_user_id, display_name, avatar_url, price_bcash, status) SELECT u.id, u.id, u.display_name, u.avatar_url, 10000, 'listed' FROM game_users u WHERE NOT EXISTS (SELECT 1 FROM market_listings l WHERE l.user_id = u.id)");
 }
 
+async function ensureProfileHearts() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS profile_hearts (
+    profile_user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE,
+    giver_user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (profile_user_id, giver_user_id),
+    CHECK (profile_user_id <> giver_user_id)
+  )`);
+}
+
 app.get("/api/profile", async (req, res) => {
   const session = requireSession(req, res);
   if (!session) return;
   try {
     await ensureMarketProfiles();
+    await ensureProfileHearts();
     const q = await pool.query(
-      `SELECT u.display_name, u.avatar_url, u.popularity, u.profile_slug,
+      `SELECT u.display_name, u.avatar_url,
+              (SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = u.id) AS popularity,
+              u.profile_slug,
               l.id AS listing_id, l.price_bcash, l.status AS listing_status,
               owner.display_name AS owner_name, owner.avatar_url AS owner_avatar_url, owner.profile_slug AS owner_profile_slug,
               (owner.id = u.id) AS is_self_owner
@@ -250,8 +263,14 @@ app.get("/api/profile", async (req, res) => {
 app.get("/api/profiles/:slug", async (req, res) => {
   try {
     await ensureMarketProfiles();
+    await ensureProfileHearts();
+    const viewer = readSession(req);
     const result = await pool.query(
-      `SELECT u.id, u.display_name, u.avatar_url, u.popularity, u.profile_slug,
+      `SELECT u.id, u.display_name, u.avatar_url,
+              (SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = u.id) AS popularity,
+              EXISTS (SELECT 1 FROM profile_hearts h WHERE h.profile_user_id = u.id AND h.giver_user_id = $2) AS hearted_by_me,
+              (u.id = $2) AS is_own_profile,
+              u.profile_slug,
               l.id AS listing_id, l.price_bcash, owner.display_name AS owner_name,
               owner.avatar_url AS owner_avatar_url, (owner.id = u.id) AS is_self_owner
        FROM game_users u
@@ -262,7 +281,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
        ) l ON true
        LEFT JOIN game_users owner ON owner.id = l.owner_user_id
        WHERE u.profile_slug = $1`,
-      [req.params.slug]
+      [req.params.slug, viewer?.sub || null]
     );
     if (!result.rowCount) {
       const alias = await pool.query(
@@ -291,6 +310,8 @@ app.get("/api/profiles/:slug", async (req, res) => {
       displayName: row.display_name,
       avatarUrl: row.avatar_url,
       popularity: Number(row.popularity || 0),
+      heartedByMe: Boolean(row.hearted_by_me),
+      isOwnProfile: Boolean(row.is_own_profile),
       profileSlug: row.profile_slug,
       profileUrl: "/" + row.profile_slug,
       listing: row.listing_id ? { id: String(row.listing_id), priceBcash: Number(row.price_bcash) } : null,
@@ -303,6 +324,33 @@ app.get("/api/profiles/:slug", async (req, res) => {
   } catch (error) {
     console.error("[MARKETPLACE] Public profile lookup failed:", error.message);
     res.status(500).json({ error: "Could not load this profile." });
+  }
+});
+
+app.post("/api/profiles/:slug/heart", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  try {
+    await ensureProfileHearts();
+    const target = await pool.query("SELECT id FROM game_users WHERE profile_slug = $1", [req.params.slug]);
+    if (!target.rowCount) return res.status(404).json({ error: "Profile not found." });
+    if (String(target.rows[0].id) === String(session.sub)) {
+      return res.status(400).json({ error: "You cannot heart your own profile." });
+    }
+    const membership = await botMarketplaceRequest("/internal/marketplace/balance/" + encodeURIComponent(session.discordId));
+    if (!membership.response.ok) {
+      return res.status(403).json({ error: "Join the Barracks Discord server to give profile hearts." });
+    }
+    await pool.query(
+      "INSERT INTO profile_hearts (profile_user_id, giver_user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+      [target.rows[0].id, session.sub]
+    );
+    const count = await pool.query("SELECT COUNT(*)::int AS popularity FROM profile_hearts WHERE profile_user_id = $1", [target.rows[0].id]);
+    res.json({ ok: true, hearted: true, popularity: Number(count.rows[0].popularity || 0) });
+  } catch (error) {
+    console.error("[MARKETPLACE] Profile heart failed:", error.message);
+    res.status(500).json({ error: "Could not give this profile a heart." });
   }
 });
 
@@ -747,9 +795,12 @@ app.get("/api/marketplace", async (req, res) => {
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
     await ensureMarketProfiles();
+    await ensureProfileHearts();
     const session = readSession(req);
     const q = await pool.query(
-      `SELECT l.id, l.user_id AS character_user_id, l.owner_user_id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at, u.profile_slug,
+      `SELECT l.id, l.user_id AS character_user_id, l.owner_user_id, l.display_name, l.avatar_url, l.price_bcash,
+              (SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = u.id) AS popularity,
+              l.created_at, u.profile_slug,
               owner.display_name AS owner_name, owner.discord_id AS owner_discord_id,
               EXISTS (SELECT 1 FROM market_purchases p WHERE p.listing_id = l.id AND p.status = 'pending') AS purchase_pending
        FROM market_listings l
