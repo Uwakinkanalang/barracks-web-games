@@ -205,14 +205,17 @@ app.get("/api/profile", async (req, res) => {
     await ensureMarketProfiles();
     const q = await pool.query(
       `SELECT u.display_name, u.avatar_url, u.popularity,
-              l.id AS listing_id, l.price_bcash, l.status AS listing_status
+              l.id AS listing_id, l.price_bcash, l.status AS listing_status,
+              owner.display_name AS owner_name, owner.avatar_url AS owner_avatar_url,
+              (owner.id = u.id) AS is_self_owner
        FROM game_users u
        LEFT JOIN LATERAL (
-         SELECT id, price_bcash, status
+         SELECT id, owner_user_id, price_bcash, status
          FROM market_listings
          WHERE user_id = u.id AND status = 'listed'
          ORDER BY created_at DESC LIMIT 1
        ) l ON true
+       LEFT JOIN game_users owner ON owner.id = l.owner_user_id
        WHERE u.id = $1`,
       [session.sub]
     );
@@ -222,9 +225,11 @@ app.get("/api/profile", async (req, res) => {
       displayName: row.display_name,
       avatarUrl: row.avatar_url,
       popularity: row.popularity,
-      listing: row.listing_id ? { id: row.listing_id, priceBcash: row.price_bcash, status: row.listing_status } : null
+      listing: row.listing_id ? { id: row.listing_id, priceBcash: row.price_bcash, status: row.listing_status } : null,
+      owner: row.owner_name ? { displayName: row.owner_name, avatarUrl: row.owner_avatar_url, isSelf: Boolean(row.is_self_owner) } : null
     }});
-  } catch {
+  } catch (error) {
+    console.error("[MARKETPLACE] Profile lookup failed:", error.message);
     res.status(500).json({ error: "Could not load your game profile." });
   }
 });
