@@ -279,11 +279,15 @@
         const owner = profile.owner;
         const person = node("div", "owner-person");
         if (owner) {
-          person.append(avatarFor(owner.avatarUrl, owner.displayName));
+          const ownerLink = node("a", "owner-person");
+          ownerLink.href = "/" + encodeURIComponent(owner.profileSlug || profile.profileSlug);
+          ownerLink.style.cssText = "display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none";
+          ownerLink.append(avatarFor(owner.avatarUrl, owner.displayName));
           const info = node("div");
           info.append(node("strong", "", owner.isSelf ? "You" : owner.displayName));
-          info.append(node("small", "", owner.isSelf ? "You currently own your profile" : "Currently owns your profile"));
-          person.append(info);
+          info.append(node("small", "", owner.isSelf ? "You currently own your profile · View profile" : "Currently owns your profile · View profile"));
+          ownerLink.append(info);
+          person.append(ownerLink);
         } else {
           person.append(node("div", "profile-loading", "Owner information unavailable"));
         }
@@ -302,8 +306,12 @@
             const article = node("article", "member profile-owned-card");
             const body = node("div", "memberbody");
             const top = node("div", "membertop");
-            top.append(node("h3", "", item.displayName || "Barracks Member"), node("span", "status", "YOU OWN"));
-            body.append(top, node("div", "meta", "Your collected member"));
+            const memberLink = node("a", "");
+            memberLink.href = "/" + encodeURIComponent(item.profileSlug || "");
+            memberLink.style.cssText = "color:inherit;text-decoration:none";
+            memberLink.append(node("h3", "", item.displayName || "Barracks Member"));
+            top.append(memberLink, node("span", "status", "YOU OWN"));
+            body.append(top, node("div", "meta", "Your collected member · View profile"));
             const bottom = node("div", "memberbottom");
             bottom.append(node("span", "price", "₱ " + money(item.priceBcash)));
             body.append(bottom);
