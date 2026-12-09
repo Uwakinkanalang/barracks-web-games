@@ -347,6 +347,10 @@
       const response = await fetch("/api/profiles/" + encodeURIComponent(slug), { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Profile not found.");
+      if (data.redirectTo) {
+        window.location.replace(data.redirectTo);
+        return;
+      }
       const profile = data.profile;
       document.title = profile.displayName + " | Barracks Friends Market";
       page.replaceChildren();
