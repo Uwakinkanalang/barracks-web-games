@@ -28,34 +28,34 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 </div></header>
 <main class="wrap">
  <section class="hero">
-  <div><div class="eyebrow">A Barracks social game</div><h1>Meet. Collect.<br><span>Make friends.</span></h1><p>Discover Barracks members, build your collection, and climb the Friends Market rankings. Your next favorite teammate might be one listing away.</p></div>
+  <div><div class="eyebrow">A Barracks social game</div><h1>Meet. Collect.<br><span>Make friends.</span></h1><p>Every Barracks member is always in the market. Make an offer, collect friends, and earn bCash when someone offers more for a member you own.</p></div>
   <div class="heroart"><div class="floatlabel fl1">✦ COMMUNITY MARKET</div><div class="avatars"><div class="avatar">🧑🏻‍🚀</div><div class="avatar">👩🏽‍🎤</div><div class="avatar">🧑🏼‍🎨</div></div><div class="floatlabel fl2">♥ FRIENDS FOREVER</div></div>
  </section>
  <div class="stats">
-  <div class="stat"><strong id="ownedCount">0 / 10</strong><span>Friends owned</span></div>
-  <div class="stat"><strong>₱ 0</strong><span>Passive earnings today</span></div>
-  <div class="stat"><strong># —</strong><span>Owner ranking</span></div>
-  <div class="stat"><strong>0</strong><span>Friends in collection</span></div>
+  <div class="stat"><strong id="marketCount">0</strong><span>Members in the market</span></div>
+  <div class="stat"><strong>₱ 10,000</strong><span>Starting market value</span></div>
+  <div class="stat"><strong id="ownedCount">0</strong><span>Friends you own</span></div>
+  <div class="stat"><strong>Always open</strong><span>No listing or auction timer</span></div>
  </div>
  <section id="market" class="section active">
-  <div class="toolbar"><div><div class="eyebrow">Find your next friend</div><h2>Member Marketplace</h2><p>Only members who opt in can appear here.</p></div><div class="filters"><input class="search" id="search" placeholder="Search members…" aria-label="Search members"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="popular">Popular</button><button class="filter" data-filter="new">New</button></div></div>
+  <div class="toolbar"><div><div class="eyebrow">Find your next friend</div><h2>Member Marketplace</h2><p>All registered Barracks members are always available.</p></div><div class="filters"><input class="search" id="search" placeholder="Search members…" aria-label="Search members"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="popular">Popular</button><button class="filter" data-filter="new">New</button></div></div>
   <div class="cards" id="marketCards"><div class="empty">Loading member listings…</div></div>
-  <div class="notice"><strong>Marketplace:</strong> Only members who choose to list themselves appear here. Listing profiles is active; purchases and bCash transfers will be enabled after the secure Barracks-Bot economy connection is completed.</div>
+  <div class="notice"><strong>How the market works:</strong> Every member stays available for purchase. Choose your own offer, but it must be higher than the current price. Ownership transfers immediately and the previous owner receives the full amount in bCash. There are no auctions or time limits.</div>
  </section>
  <section id="collection" class="section">
-  <div class="toolbar"><div><div class="eyebrow">Your collection</div><h2>My Friends</h2><p>Members you have collected will appear here.</p></div></div>
+  <div class="toolbar"><div><div class="eyebrow">Your collection</div><h2>My Friends</h2><p>Members you currently own will appear here.</p></div></div>
   <div class="cards" id="collectionCards"><div class="empty">Your collection is empty in this preview.</div></div>
  </section>
  <section id="profile" class="section">
-  <div class="toolbar"><div><div class="eyebrow">Your game identity</div><h2>My Profile</h2><p>Choose whether to appear in the member marketplace.</p></div></div>
+  <div class="toolbar"><div><div class="eyebrow">Your game identity</div><h2>My Profile</h2><p>Your profile is automatically available in the member marketplace.</p></div></div>
   <div class="stat" id="profilePanel" style="max-width:620px;padding:22px"><p style="color:var(--muted)">Checking your Discord login…</p></div>
  </section>
  <section id="activity" class="section">
-  <div class="toolbar"><div><div class="eyebrow">Your recent moves</div><h2>Activity</h2><p>Purchases, gifts, work rewards and market updates.</p></div></div>
+  <div class="toolbar"><div><div class="eyebrow">Your recent moves</div><h2>Activity</h2><p>Your purchases, sales and ownership changes.</p></div></div>
   <div class="panel" style="color:var(--muted);font-size:13px">No activity yet. Your verified game history will appear here after account connection.</div>
  </section>
 </main>
-<footer class="wrap footer"><span>© Barracks Friends Market · Community game</span><span>Voluntary participation · Fair play · Secure bCash transactions</span></footer>
+<footer class="wrap footer"><span>© Barracks Friends Market · Community game</span><span>Automatic ownership · Higher offers · bCash economy</span></footer>
 <div class="toast" id="toast"></div>
 <script>
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
