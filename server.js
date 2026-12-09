@@ -361,9 +361,13 @@ app.post("/api/marketplace/purchase", async (req, res) => {
     if (pending.rowCount) {
       purchase = pending.rows[0];
       if (String(purchase.seller_user_id) !== String(listing.seller_user_id) ||
-          Number(purchase.price_bcash) !== Number(listing.price_bcash)) {
+          Number(purchase.price_bcash) <= Number(listing.price_bcash)) {
         await client.query("ROLLBACK");
         return res.status(409).json({ error: "The listing changed while the purchase was pending." });
+      }
+      if (Number(purchase.price_bcash) !== offer) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({ error: "A purchase is already pending at a different offer. Retry using the original offer amount." });
       }
     } else {
       const idempotencyKey = "friends-market:" + crypto.randomUUID();
