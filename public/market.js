@@ -177,7 +177,7 @@
     const groups = [
       ["mostValuable", "rankMostValuable", item => "₱ " + money(item.value), "Current market value"],
       ["highestSale", "rankHighestSale", item => "₱ " + money(item.value), "Highest completed sale"],
-      ["mostTraded", "rankMostTraded", item => money(item.value) + " trades", "Completed transfers"],
+      ["mostPopular", "rankMostPopular", item => money(item.value) + " hearts", "Profile hearts received"],
       ["topOwners", "rankTopOwners", item => "₱ " + money(item.value), money(item.friends) + " friends owned"]
     ];
     try {
@@ -196,13 +196,13 @@
           row.append(avatarFor(item.avatarUrl, item.displayName));
           const info = node("div", "rank-info");
           info.append(node("strong", "", item.displayName));
-          info.append(node("small", "", key === "topOwners" ? detailText(item) : key === "mostTraded" ? detailText : detailText));
+          info.append(node("small", "", key === "topOwners" ? detailText(item) : detailText));
           row.append(info, node("span", "rank-value", valueText(item)));
           target.append(row);
         });
       }
     } catch {
-      for (const id of ["rankMostValuable", "rankHighestSale", "rankMostTraded", "rankTopOwners"]) {
+      for (const id of ["rankMostValuable", "rankHighestSale", "rankMostPopular", "rankTopOwners"]) {
         const target = document.getElementById(id);
         if (target) empty(target, "Rankings could not be loaded.");
       }
