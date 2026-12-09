@@ -475,7 +475,7 @@ app.post("/api/marketplace/purchase", async (req, res) => {
         [row.idempotency_key, Number(transfer.body.platformFee || 0)]
       );
       await finalize.query(
-        "INSERT INTO market_treasury_ledger (amount, transaction_type, reference_id, idempotency_key, metadata) SELECT $1, 'marketplace_fee', $2, $3, $4::jsonb WHERE $1 > 0 ON CONFLICT (idempotency_key) DO NOTHING",
+        "INSERT INTO market_treasury_ledger (amount, transaction_type, reference_id, idempotency_key, metadata) SELECT $1::bigint, 'marketplace_fee', $2, $3, $4::jsonb WHERE $1::bigint > 0 ON CONFLICT (idempotency_key) DO NOTHING",
         [Number(transfer.body.platformFee || 0), String(row.listing_id), row.idempotency_key + ":fee", JSON.stringify({ buyerUserId: row.buyer_user_id, sellerUserId: row.seller_user_id })]
       );
     }
