@@ -95,15 +95,20 @@ const tabRoutes={market:"/marketplace",collection:"/friends",activity:"/activity
 function setMarketplaceIntro(tab){const intro=document.getElementById("marketplaceIntro");if(intro)intro.hidden=tab!=="market";}
 function activateTab(tab,updateHistory=false){
  if(!tabRoutes[tab])tab="market";
+ const path=window.location.pathname;
+ const isMainRoute=Boolean(routeTabs[path]);
+ const isPublicProfile=path!=="/"&&path!=="/index.html"&&path!=="/friends-market"&&!isMainRoute;
+ if(updateHistory&&isPublicProfile){window.location.assign(tabRoutes[tab]);return;}
  document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));
  document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===tab));
  setMarketplaceIntro(tab);
- if(updateHistory && window.location.pathname!==tabRoutes[tab])history.pushState({tab}, "", tabRoutes[tab]);
+ if(updateHistory&&path!==tabRoutes[tab])history.pushState({tab}, "", tabRoutes[tab]);
 }
 function tabFromLocation(){return routeTabs[window.location.pathname]||"market";}
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab,true)));
 const initialTab=routeTabs[window.location.pathname]||new URLSearchParams(window.location.search).get("tab")||"market";
 activateTab(initialTab);
+if(window.location.pathname==="/"||window.location.pathname==="/index.html"||window.location.pathname==="/friends-market")history.replaceState({tab:"market"},"","/marketplace");
 window.addEventListener("popstate",()=>activateTab(tabFromLocation()));
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));document.dispatchEvent(new CustomEvent("market-filter",{detail:b.dataset.filter}));}));
 document.getElementById("search").addEventListener("input",e=>document.dispatchEvent(new CustomEvent("market-search",{detail:e.target.value})));
