@@ -327,7 +327,7 @@ app.delete("/api/listings/me", async (req, res) => {
   try {
     const result = await pool.query(
       `UPDATE market_listings l SET status = 'withdrawn', updated_at = now()
-       WHERE l.owner_user_id = $1 AND l.status = 'listed'
+       WHERE l.user_id = $1 AND l.owner_user_id = $1 AND l.status = 'listed'
          AND NOT EXISTS (
            SELECT 1 FROM market_purchases p
            WHERE p.listing_id = l.id AND p.status = 'pending'
@@ -336,7 +336,7 @@ app.delete("/api/listings/me", async (req, res) => {
     );
     if (!result.rowCount) {
       const pending = await pool.query(
-        "SELECT 1 FROM market_listings l JOIN market_purchases p ON p.listing_id = l.id WHERE l.owner_user_id = $1 AND l.status = 'listed' AND p.status = 'pending' LIMIT 1",
+        "SELECT 1 FROM market_listings l JOIN market_purchases p ON p.listing_id = l.id WHERE l.user_id = $1 AND l.owner_user_id = $1 AND l.status = 'listed' AND p.status = 'pending' LIMIT 1",
         [session.sub]
       );
       if (pending.rowCount) return res.status(409).json({ error: "Your listing is currently being purchased and cannot be withdrawn." });
@@ -417,7 +417,7 @@ app.post("/api/marketplace/purchase", async (req, res) => {
       return res.status(404).json({ error: "This member is no longer available for purchase." });
     }
     const listing = listingResult.rows[0];
-    if (String(listing.character_discord_id) === String(session.discordId)) {
+    if (String(listing.character_discord_id) === String(session.discordId) || String(listing.seller_discord_id) === String(session.discordId)) {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "You cannot buy your own listing." });
     }
