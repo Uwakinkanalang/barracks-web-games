@@ -280,6 +280,215 @@ app.delete("/api/listings/me", async (req, res) => {
   }
 });
 
+async function botMarketplaceRequest(pathname, options = {}) {
+  const base = process.env.BOT_API_BASE_URL;
+  const secret = process.env.BOT_MARKETPLACE_API_SECRET;
+  if (!base || !secret) throw new Error("Barracks wallet connection is not configured.");
+  const response = await fetch(new URL(pathname, base), {
+    ...options,
+    headers: {
+      Authorization: "Bearer " + secret,
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {})
+    },
+    signal: AbortSignal.timeout(10000)
+  });
+  const body = await response.json().catch(() => ({}));
+  return { response, body };
+}
+
+app.get("/api/wallet", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  try {
+    const { response, body } = await botMarketplaceRequest(
+      "/internal/marketplace/balance/" + encodeURIComponent(session.discordId)
+    );
+    if (!response.ok) return res.status(response.status).json({ error: body.error || "Could not load Barracks wallet." });
+    res.json({ wallet: body.wallet });
+  } catch (error) {
+    console.error("[MARKETPLACE] Wallet lookup unavailable:", error.message);
+    res.status(503).json({ error: "Barracks wallet is temporarily unavailable." });
+  }
+});
+
+app.post("/api/marketplace/purchase", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  const listingId = Number(req.body?.listingId);
+  if (!Number.isSafeInteger(listingId) || listingId <= 0) {
+    return res.status(400).json({ error: "Invalid marketplace listing." });
+  }
+
+  const client = await pool.connect();
+  let purchase;
+  try {
+    await client.query("BEGIN");
+    const buyerResult = await client.query(
+      "SELECT id, discord_id FROM game_users WHERE id = $1 FOR UPDATE",
+      [session.sub]
+    );
+    if (!buyerResult.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Your game profile was not found." });
+    }
+    const listingResult = await client.query(
+      `SELECT l.id, l.user_id AS seller_user_id, l.price_bcash,
+              seller.discord_id AS seller_discord_id
+       FROM market_listings l
+       JOIN game_users seller ON seller.id = l.user_id
+       WHERE l.id = $1 AND l.status = 'listed'
+       FOR UPDATE OF l`,
+      [listingId]
+    );
+    if (!listingResult.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "This member is no longer available for purchase." });
+    }
+    const listing = listingResult.rows[0];
+    if (String(listing.seller_discord_id) === String(session.discordId)) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "You cannot buy your own listing." });
+    }
+
+    const pending = await client.query(
+      "SELECT idempotency_key, buyer_user_id, seller_user_id, price_bcash FROM market_purchases WHERE listing_id = $1 AND status = 'pending' FOR UPDATE",
+      [listingId]
+    );
+    if (pending.rowCount && String(pending.rows[0].buyer_user_id) !== String(session.sub)) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Another member is already completing this purchase." });
+    }
+    if (pending.rowCount) {
+      purchase = pending.rows[0];
+      if (String(purchase.seller_user_id) !== String(listing.seller_user_id) ||
+          Number(purchase.price_bcash) !== Number(listing.price_bcash)) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({ error: "The listing changed while the purchase was pending." });
+      }
+    } else {
+      const idempotencyKey = "friends-market:" + crypto.randomUUID();
+      const created = await client.query(
+        `INSERT INTO market_purchases
+         (listing_id, buyer_user_id, seller_user_id, price_bcash, idempotency_key, status)
+         VALUES ($1, $2, $3, $4, $5, 'pending')
+         RETURNING idempotency_key, buyer_user_id, seller_user_id, price_bcash`,
+        [listingId, session.sub, listing.seller_user_id, listing.price_bcash, idempotencyKey]
+      );
+      purchase = created.rows[0];
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    if (error.code === "23505") {
+      return res.status(409).json({ error: "This listing is already being purchased. Refresh and try again." });
+    }
+    console.error("[MARKETPLACE] Could not reserve listing:", error.message);
+    return res.status(500).json({ error: "Could not start this purchase." });
+  } finally {
+    client.release();
+  }
+
+  let transfer;
+  try {
+    transfer = await botMarketplaceRequest("/internal/marketplace/transfer", {
+      method: "POST",
+      body: JSON.stringify({
+        buyerId: String(session.discordId),
+        sellerId: String((await pool.query("SELECT discord_id FROM game_users WHERE id = $1", [purchase.seller_user_id])).rows[0]?.discord_id || ""),
+        amount: Number(purchase.price_bcash),
+        idempotencyKey: purchase.idempotency_key
+      })
+    });
+  } catch (error) {
+    console.error("[MARKETPLACE] Bot transfer response uncertain; purchase remains pending:", error.message);
+    return res.status(202).json({ pending: true, message: "Your purchase is being safely verified. Please retry in a moment." });
+  }
+
+  if (!transfer.response.ok || transfer.body.success !== true) {
+    const status = transfer.response.status;
+    if (status >= 500 || status === 401 || status === 503) {
+      return res.status(202).json({ pending: true, message: "Your purchase is being safely verified. Please retry in a moment." });
+    }
+    await pool.query(
+      "UPDATE market_purchases SET status = 'failed', failure_reason = $2, updated_at = now() WHERE idempotency_key = $1 AND status = 'pending'",
+      [purchase.idempotency_key, String(transfer.body.error || "Wallet transfer was declined").slice(0, 300)]
+    );
+    return res.status(status >= 400 && status < 500 ? status : 409).json({
+      error: transfer.body.error || "Barracks wallet transfer was declined.",
+      wallet: transfer.body.wallet
+    });
+  }
+
+  const finalize = await pool.connect();
+  try {
+    await finalize.query("BEGIN");
+    const current = await finalize.query(
+      "SELECT * FROM market_purchases WHERE idempotency_key = $1 FOR UPDATE",
+      [purchase.idempotency_key]
+    );
+    if (!current.rowCount) throw new Error("Purchase reservation disappeared.");
+    if (current.rows[0].status !== "completed") {
+      const row = current.rows[0];
+      await finalize.query(
+        "UPDATE market_listings SET status = 'sold', updated_at = now() WHERE id = $1 AND status = 'listed'",
+        [row.listing_id]
+      );
+      await finalize.query(
+        `INSERT INTO ownership_history (listing_id, seller_user_id, buyer_user_id, price_bcash)
+         VALUES ($1, $2, $3, $4)`,
+        [row.listing_id, row.seller_user_id, row.buyer_user_id, row.price_bcash]
+      );
+      await finalize.query(
+        `INSERT INTO bcash_ledger (user_id, amount, transaction_type, reference_id, idempotency_key, metadata)
+         VALUES
+           ($1, $2, 'marketplace_purchase', $3, $4, $6::jsonb),
+           ($5, $7, 'marketplace_sale', $3, $8, $9::jsonb)
+         ON CONFLICT (idempotency_key) DO NOTHING`,
+        [
+          row.buyer_user_id, -Number(row.price_bcash), String(row.listing_id),
+          row.idempotency_key + ":buyer", row.seller_user_id,
+          JSON.stringify({ listingId: row.listing_id, sellerUserId: row.seller_user_id }),
+          Number(row.price_bcash), row.idempotency_key + ":seller",
+          JSON.stringify({ listingId: row.listing_id, buyerUserId: row.buyer_user_id })
+        ]
+      );
+      await finalize.query(
+        "UPDATE game_users SET bcash_cached = $2, updated_at = now() WHERE discord_id = $1",
+        [String(session.discordId), Number(transfer.body.buyerWallet)]
+      );
+      const sellerDiscord = await finalize.query(
+        "SELECT discord_id FROM game_users WHERE id = $1",
+        [row.seller_user_id]
+      );
+      if (sellerDiscord.rowCount) {
+        await finalize.query(
+          "UPDATE game_users SET bcash_cached = $2, updated_at = now() WHERE id = $1",
+          [row.seller_user_id, Number(transfer.body.sellerWallet)]
+        );
+      }
+      await finalize.query(
+        "UPDATE market_purchases SET status = 'completed', failure_reason = NULL, updated_at = now() WHERE idempotency_key = $1",
+        [row.idempotency_key]
+      );
+    }
+    await finalize.query("COMMIT");
+    return res.json({
+      ok: true,
+      purchased: true,
+      priceBcash: Number(purchase.price_bcash),
+      buyerWallet: Number(transfer.body.buyerWallet)
+    });
+  } catch (error) {
+    await finalize.query("ROLLBACK").catch(() => {});
+    console.error("[MARKETPLACE] Wallet moved but marketplace finalization is pending retry:", error.message);
+    return res.status(202).json({ pending: true, message: "Payment is recorded securely. Ownership is finishing; please retry shortly." });
+  } finally {
+    finalize.release();
+  }
+});
+
 app.get("/api/marketplace", async (_req, res) => {
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
