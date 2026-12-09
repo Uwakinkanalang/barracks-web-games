@@ -596,12 +596,26 @@
         if (profile.music.provider === "audio") {
           const audio = node("audio", "profile-audio-player");
           audio.controls = true;
-          audio.preload = "none";
+          audio.autoplay = true;
+          audio.preload = "auto";
           audio.src = profile.music.sourceUrl;
           audio.setAttribute("aria-label", profile.displayName + "'s profile music");
           audio.style.cssText = "display:block;width:100%;height:48px";
           musicPanel.append(audio);
-          musicPanel.append(node("p", "profile-sub", "Direct audio player. Press Play to listen."));
+          const playbackHint = node("p", "profile-sub", "Music will start automatically when your browser allows it. If it is blocked, press Play.");
+          musicPanel.append(playbackHint);
+          const attemptAutoplay = () => {
+            audio.play().then(() => {
+              playbackHint.textContent = "Now playing " + profile.displayName + "'s profile music.";
+            }).catch(() => {
+              playbackHint.textContent = "Your browser blocked autoplay. Press Play to listen.";
+            });
+          };
+          audio.addEventListener("canplay", attemptAutoplay, { once: true });
+          audio.addEventListener("error", () => {
+            playbackHint.textContent = "This audio link could not be played. Check that it is a direct, publicly accessible audio URL.";
+          }, { once: true });
+          if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) attemptAutoplay();
         } else {
           const frame = node("iframe", "profile-music-frame");
           const embed = new URL(profile.music.embedUrl);
