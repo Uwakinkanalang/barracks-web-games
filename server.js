@@ -749,7 +749,8 @@ app.get("/api/rankings", async (_req, res) => {
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
     await ensureMarketProfiles();
-    const [valuable, highestSale, mostTraded, topOwners] = await Promise.all([
+    await ensureProfileHearts();
+    const [valuable, highestSale, mostPopular, topOwners] = await Promise.all([
       pool.query(`
         WITH latest AS (
           SELECT DISTINCT ON (user_id) user_id, price_bcash
@@ -769,12 +770,10 @@ app.get("/api/rankings", async (_req, res) => {
         ORDER BY MAX(h.price_bcash) DESC, COUNT(*) DESC, u.display_name ASC LIMIT 10
       `),
       pool.query(`
-        SELECT u.display_name, u.avatar_url, COUNT(*) AS value
-        FROM ownership_history h
-        JOIN market_listings l ON l.id = h.listing_id
-        JOIN game_users u ON u.id = l.user_id
-        GROUP BY u.id, u.display_name, u.avatar_url
-        ORDER BY COUNT(*) DESC, u.display_name ASC LIMIT 10
+        SELECT u.display_name, u.avatar_url,
+               (SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = u.id) AS value
+        FROM game_users u
+        ORDER BY value DESC, u.display_name ASC LIMIT 10
       `),
       pool.query(`
         WITH latest AS (
@@ -802,7 +801,7 @@ app.get("/api/rankings", async (_req, res) => {
       rankings: {
         mostValuable: rows(valuable),
         highestSale: rows(highestSale),
-        mostTraded: rows(mostTraded),
+        mostPopular: rows(mostPopular),
         topOwners: rows(topOwners)
       }
     });
