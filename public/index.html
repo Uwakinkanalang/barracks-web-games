@@ -57,6 +57,7 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 @media(max-width:760px){#profile .profile-layout{grid-template-columns:1fr}#profile .profile-hero{padding:20px}#profile .profile-main .portrait{width:76px;height:76px;flex-basis:76px}#profile .profile-name{font-size:22px}}
 @media(max-width:480px){#profile .profile-main{align-items:flex-start;gap:13px}#profile .profile-main .portrait{width:66px;height:66px;flex-basis:66px;border-radius:19px}#profile .profile-name{font-size:19px}#profile .profile-value{padding:13px}#profile .profile-value strong{font-size:20px}#profile .profile-owned-panel{padding:15px}}
 
+.profile-clan-tag{background:rgba(123,190,105,.12);border:1px solid rgba(123,190,105,.28);color:#b9e6a8}
 .about-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .about-display{margin:0;color:var(--text);font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 .about-form[hidden],.about-display[hidden],.about-editor-head button[hidden]{display:none!important}
@@ -188,7 +189,7 @@ authBtn.addEventListener("click",async()=>{
 });
 refreshAuth();
 </script>
-<script src="/market.js?v=about-me-edit-links-20261210b"></script>
+<script src="/market.js?v=clan-profile-20261210"></script>
 <script>
 (async function loadRankingsFallback() {
   const groups = [
