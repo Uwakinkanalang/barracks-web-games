@@ -192,6 +192,12 @@ function sameOrigin(req) {
   } catch { return false; }
 }
 
+
+async function ensureMarketProfiles() {
+  await pool.query("WITH latest AS (SELECT DISTINCT ON (user_id) id, user_id, status FROM market_listings ORDER BY user_id, created_at DESC, id DESC) UPDATE market_listings l SET status = 'listed', updated_at = now() FROM latest x WHERE l.id = x.id AND l.status <> 'listed'");
+  await pool.query("INSERT INTO market_listings (user_id, owner_user_id, display_name, avatar_url, price_bcash, status) SELECT u.id, u.id, u.display_name, u.avatar_url, 10000, 'listed' FROM game_users u WHERE NOT EXISTS (SELECT 1 FROM market_listings l WHERE l.user_id = u.id)");
+}
+
 app.get("/api/profile", async (req, res) => {
   const session = requireSession(req, res);
   if (!session) return;
@@ -256,96 +262,8 @@ app.get("/api/collection", async (req, res) => {
   }
 });
 
-app.post("/api/listings", async (req, res) => {
-  const session = requireSession(req, res);
-  if (!session) return;
-  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
-  const price = Number(req.body?.priceBcash);
-  const characterId = String(req.body?.characterId || session.sub);
-  if (!Number.isSafeInteger(price) || price < 1 || price > 1000000000) {
-    return res.status(400).json({ error: "Enter a listing price from ₱1 to ₱1,000,000,000." });
-  }
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const user = await client.query(
-      "SELECT id, display_name, avatar_url FROM game_users WHERE id = $1 FOR UPDATE",
-      [characterId]
-    );
-    if (!user.rowCount) {
-      await client.query("ROLLBACK");
-      return res.status(404).json({ error: "Game profile not found." });
-    }
-    if (String(characterId) !== String(session.sub)) {
-      const ownership = await client.query(
-        "SELECT owner_user_id, status FROM market_listings WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE",
-        [characterId]
-      );
-      if (!ownership.rowCount || String(ownership.rows[0].owner_user_id) !== String(session.sub) || ownership.rows[0].status !== "sold") {
-        await client.query("ROLLBACK");
-        return res.status(403).json({ error: "You can only list a member you currently own." });
-      }
-    }
-    const existing = await client.query(
-      "SELECT id FROM market_listings WHERE user_id = $1 AND status = 'listed' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
-      [characterId]
-    );
-    let listing;
-    if (existing.rowCount) {
-      const pendingSale = await client.query(
-        "SELECT 1 FROM market_purchases WHERE listing_id = $1 AND status = 'pending' LIMIT 1",
-        [existing.rows[0].id]
-      );
-      if (pendingSale.rowCount) {
-        await client.query("ROLLBACK");
-        return res.status(409).json({ error: "Your listing is currently being purchased and cannot be changed." });
-      }
-      listing = await client.query(
-        "UPDATE market_listings SET owner_user_id = $4, display_name = $1, avatar_url = $2, price_bcash = $3, updated_at = now() WHERE id = $5 RETURNING id, price_bcash, status",
-        [user.rows[0].display_name, user.rows[0].avatar_url, price, session.sub, existing.rows[0].id]
-      );
-    } else {
-      listing = await client.query(
-        "INSERT INTO market_listings (user_id, owner_user_id, display_name, avatar_url, price_bcash) VALUES ($1, $2, $3, $4, $5) RETURNING id, price_bcash, status",
-        [characterId, session.sub, user.rows[0].display_name, user.rows[0].avatar_url, price]
-      );
-    }
-    await client.query("COMMIT");
-    res.json({ ok: true, listing: { id: listing.rows[0].id, priceBcash: listing.rows[0].price_bcash, status: listing.rows[0].status } });
-  } catch {
-    await client.query("ROLLBACK");
-    res.status(500).json({ error: "Could not save your listing. Please try again." });
-  } finally {
-    client.release();
-  }
-});
-
-app.delete("/api/listings/me", async (req, res) => {
-  const session = requireSession(req, res);
-  if (!session) return;
-  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
-  try {
-    const result = await pool.query(
-      `UPDATE market_listings l SET status = 'withdrawn', updated_at = now()
-       WHERE l.user_id = $1 AND l.owner_user_id = $1 AND l.status = 'listed'
-         AND NOT EXISTS (
-           SELECT 1 FROM market_purchases p
-           WHERE p.listing_id = l.id AND p.status = 'pending'
-         )`,
-      [session.sub]
-    );
-    if (!result.rowCount) {
-      const pending = await pool.query(
-        "SELECT 1 FROM market_listings l JOIN market_purchases p ON p.listing_id = l.id WHERE l.user_id = $1 AND l.owner_user_id = $1 AND l.status = 'listed' AND p.status = 'pending' LIMIT 1",
-        [session.sub]
-      );
-      if (pending.rowCount) return res.status(409).json({ error: "Your listing is currently being purchased and cannot be withdrawn." });
-    }
-    res.json({ ok: true, withdrawn: result.rowCount });
-  } catch {
-    res.status(500).json({ error: "Could not withdraw your listing." });
-  }
-});
+app.post("/api/listings", (_req, res) => res.status(410).json({ error: "Members are permanently available in the market. Manual listings are no longer used." }));
+app.delete("/api/listings/me", (_req, res) => res.status(410).json({ error: "Members cannot be removed from the market." }));
 
 async function botMarketplaceRequest(pathname, options = {}) {
   const base = process.env.BOT_API_BASE_URL;
@@ -385,8 +303,12 @@ app.post("/api/marketplace/purchase", async (req, res) => {
   if (!session) return;
   if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
   const listingId = Number(req.body?.listingId);
+  const offer = Number(req.body?.offerBcash);
   if (!Number.isSafeInteger(listingId) || listingId <= 0) {
-    return res.status(400).json({ error: "Invalid marketplace listing." });
+    return res.status(400).json({ error: "Invalid marketplace member." });
+  }
+  if (!Number.isSafeInteger(offer) || offer < 1 || offer > 1000000000) {
+    return res.status(400).json({ error: "Enter a valid whole-number offer." });
   }
 
   const client = await pool.connect();
@@ -417,6 +339,10 @@ app.post("/api/marketplace/purchase", async (req, res) => {
       return res.status(404).json({ error: "This member is no longer available for purchase." });
     }
     const listing = listingResult.rows[0];
+    if (offer <= Number(listing.price_bcash)) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Your offer must be higher than the current price of ₱ " + new Intl.NumberFormat("en-PH").format(Number(listing.price_bcash)) + "." });
+    }
     if (String(listing.character_discord_id) === String(session.discordId) || String(listing.seller_discord_id) === String(session.discordId)) {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "You cannot buy your own listing." });
@@ -444,7 +370,7 @@ app.post("/api/marketplace/purchase", async (req, res) => {
          (listing_id, buyer_user_id, seller_user_id, price_bcash, idempotency_key, status)
          VALUES ($1, $2, $3, $4, $5, 'pending')
          RETURNING idempotency_key, buyer_user_id, seller_user_id, price_bcash`,
-        [listingId, session.sub, listing.seller_user_id, listing.price_bcash, idempotencyKey]
+        [listingId, session.sub, listing.seller_user_id, offer, idempotencyKey]
       );
       purchase = created.rows[0];
     }
@@ -502,8 +428,8 @@ app.post("/api/marketplace/purchase", async (req, res) => {
     if (current.rows[0].status !== "completed") {
       const row = current.rows[0];
       await finalize.query(
-        "UPDATE market_listings SET status = 'sold', owner_user_id = $2, updated_at = now() WHERE id = $1 AND status = 'listed'",
-        [row.listing_id, row.buyer_user_id]
+        "UPDATE market_listings SET status = 'listed', owner_user_id = $2, price_bcash = $3, updated_at = now() WHERE id = $1 AND status = 'listed'",
+        [row.listing_id, row.buyer_user_id, row.price_bcash]
       );
       await finalize.query(
         `INSERT INTO ownership_history (listing_id, seller_user_id, buyer_user_id, price_bcash)
@@ -596,6 +522,7 @@ app.get("/api/activity", async (req, res) => {
 app.get("/api/marketplace", async (req, res) => {
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
+    await ensureMarketProfiles();
     const q = await pool.query(
       `SELECT l.id, l.user_id AS character_user_id, l.owner_user_id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at,
               owner.display_name AS owner_name
