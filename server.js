@@ -468,14 +468,14 @@ async function ensureProfileHearts() {
 
 
 async function ensureProfileMusic() {
-  await pool.query(\`CREATE TABLE IF NOT EXISTS profile_music (
+  await pool.query(`CREATE TABLE IF NOT EXISTS profile_music (
     user_id bigint PRIMARY KEY REFERENCES game_users(id) ON DELETE CASCADE,
     provider text NOT NULL CHECK (provider IN ('youtube', 'spotify', 'audio')),
     source_url text NOT NULL,
     embed_url text NOT NULL,
     updated_at timestamptz NOT NULL DEFAULT now()
-  )\`);
-  await pool.query(\`DO $profile_music_migration$
+  )`);
+  await pool.query(`DO $profile_music_migration$
     BEGIN
       IF NOT EXISTS (
         SELECT 1 FROM pg_constraint
@@ -488,7 +488,7 @@ async function ensureProfileMusic() {
           CHECK (provider IN ('youtube', 'spotify', 'audio'));
       END IF;
     END
-  $profile_music_migration$\`);
+  $profile_music_migration$`);
 }
 function parseProfileMusicUrl(value) {
   if (typeof value !== "string" || value.length > 500) return null;
