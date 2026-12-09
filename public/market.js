@@ -413,7 +413,7 @@
               const content = node("div", "comment-content");
               const head = node("div", "comment-head");
               head.append(node("strong", "", comment.authorName));
-              head.append(node("small", "", new Date(comment.createdAt).toLocaleString()));
+              head.append(node("small", "", new Date(comment.createdAt).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })));
               content.append(head, node("div", "comment-message", comment.message));
               card.append(content);
               commentsList.append(card);
@@ -615,7 +615,7 @@
           const content = node("div", "comment-content");
           const head = node("div", "comment-head");
           const author = node("strong", "", comment.authorName);
-          const date = node("small", "", new Date(comment.createdAt).toLocaleString());
+          const date = node("small", "", new Date(comment.createdAt).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }));
           head.append(author, date);
           if (comment.canDelete) {
             const remove = node("button", "comment-delete", "Delete");
