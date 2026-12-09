@@ -57,6 +57,13 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 @media(max-width:760px){#profile .profile-layout{grid-template-columns:1fr}#profile .profile-hero{padding:20px}#profile .profile-main .portrait{width:76px;height:76px;flex-basis:76px}#profile .profile-name{font-size:22px}}
 @media(max-width:480px){#profile .profile-main{align-items:flex-start;gap:13px}#profile .profile-main .portrait{width:66px;height:66px;flex-basis:66px;border-radius:19px}#profile .profile-name{font-size:19px}#profile .profile-value{padding:13px}#profile .profile-value strong{font-size:20px}#profile .profile-owned-panel{padding:15px}}
 
+.about-editor-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.about-display{margin:0;color:var(--text);font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.about-form[hidden],.about-display[hidden],.about-editor-head button[hidden]{display:none!important}
+.about-edit,.about-cancel{background:#243528;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 13px;font-weight:800;font-size:11px;cursor:pointer}
+.about-editor-actions{display:flex;gap:8px;align-items:center}
+.about-link{color:var(--green);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.about-link:hover{filter:brightness(1.2)}
 .about-editor{display:grid;gap:9px;margin-top:15px;padding:16px;background:linear-gradient(145deg,#1a281d,#111912);border:1px solid var(--line);border-radius:16px}
 .about-editor-head{font-size:15px;font-weight:900;color:var(--text)}
 .about-editor .profile-sub{margin:0;font-size:11px}
@@ -181,7 +188,7 @@ authBtn.addEventListener("click",async()=>{
 });
 refreshAuth();
 </script>
-<script src="/market.js?v=about-me-20261210"></script>
+<script src="/market.js?v=about-me-edit-links-20261210"></script>
 <script>
 (async function loadRankingsFallback() {
   const groups = [
