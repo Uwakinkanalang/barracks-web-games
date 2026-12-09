@@ -9,6 +9,10 @@ const PORT = process.env.PORT || 3000;
 const root = path.dirname(fileURLToPath(import.meta.url));
 app.disable("x-powered-by");
 app.use(express.json({ limit: "32kb" }));
+app.get("/", (req, res, next) => {
+  if (req.query.frame_id || req.query.instance_id) return res.sendFile(path.join(root, "public", "activity.html"));
+  next();
+});
 app.use(express.static(path.join(root, "public")));
 app.use("/api", (_req, res, next) => { res.set("Cache-Control", "no-store, no-cache, must-revalidate, private"); next(); });
 
