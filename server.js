@@ -462,7 +462,8 @@ app.get("/api/collection", async (req, res) => {
          ORDER BY created_at DESC, id DESC LIMIT 1
        ) latest ON true
        WHERE latest.owner_user_id = $1
-       ORDER BY (u.id = $1) DESC, u.display_name ASC`,
+         AND u.id <> $1
+       ORDER BY u.display_name ASC`,
       [session.sub]
     );
     res.json({ collection: q.rows.map(row => ({
