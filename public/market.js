@@ -209,8 +209,6 @@
     }
   }
 
-  loadRankings();
-
   function showJoinBarracks(show) {
     const notice = document.getElementById("joinBarracksNotice");
     if (notice) notice.classList.toggle("show", Boolean(show));
@@ -552,6 +550,7 @@
     loadWallet();
     loadCollection();
     loadActivity();
+    loadRankings();
     document.querySelectorAll('[data-tab="collection"]').forEach(button => button.addEventListener("click", loadCollection));
     document.querySelectorAll('[data-tab="activity"]').forEach(button => button.addEventListener("click", loadActivity));
     document.querySelectorAll('[data-tab="profile"]').forEach(button => button.addEventListener("click", loadProfile));
