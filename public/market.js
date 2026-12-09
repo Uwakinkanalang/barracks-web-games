@@ -41,7 +41,7 @@
       const body = node("div", "memberbody");
       const top = node("div", "membertop");
       top.append(node("h3", "", member.display_name || "Barracks Member"));
-      top.append(node("span", "status", member.isMine ? "YOU OWN THIS" : "AVAILABLE"));
+      top.append(node("span", "status", member.purchasePending ? "PURCHASE PROCESSING" : member.isMine ? "YOU OWN THIS" : "AVAILABLE"));
       const meta = node("div", "meta", "♥ " + Number(member.popularity || 0) + " popularity · Current owner: " + (member.owner_name || "Original owner"));
       const bottom = node("div", "memberbottom");
       bottom.append(node("span", "price", "₱ " + money(member.price_bcash)));
