@@ -467,6 +467,22 @@ async function ensureProfileHearts() {
 }
 
 
+async function ensureProfileBackground() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS profile_backgrounds (
+    user_id bigint PRIMARY KEY REFERENCES game_users(id) ON DELETE CASCADE,
+    image_url text NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`);
+}
+function parseProfileBackgroundUrl(value) {
+  if (typeof value !== "string" || value.length > 2048) return null;
+  let parsed;
+  try { parsed = new URL(value.trim()); } catch { return null; }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+  if (parsed.hostname.length > 253) return null;
+  return parsed.toString();
+}
+
 async function ensureProfileMusic() {
   await pool.query(`CREATE TABLE IF NOT EXISTS profile_music (
     user_id bigint PRIMARY KEY REFERENCES game_users(id) ON DELETE CASCADE,
@@ -540,6 +556,7 @@ app.get("/api/profile", async (req, res) => {
     await ensureProfileHearts();
     await ensureProfileAboutMe();
     await ensureProfileMusic();
+    await ensureProfileBackground();
     const q = await pool.query(
       `SELECT u.display_name, u.avatar_url,
               (SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = u.id) AS popularity,
@@ -562,6 +579,7 @@ app.get("/api/profile", async (req, res) => {
     const row = q.rows[0];
     const about = await pool.query("SELECT about_me FROM profile_about_me WHERE user_id = $1", [session.sub]);
     const music = await pool.query("SELECT provider, source_url, embed_url FROM profile_music WHERE user_id = $1", [session.sub]);
+    const background = await pool.query("SELECT image_url FROM profile_backgrounds WHERE user_id = $1", [session.sub]);
     const clan = await getBarracksClan(session.discordId);
     res.json({ profile: {
       displayName: row.display_name,
@@ -571,6 +589,7 @@ app.get("/api/profile", async (req, res) => {
       popularity: row.popularity,
       aboutMe: about.rows[0]?.about_me || "",
       music: music.rows[0] ? { provider: music.rows[0].provider, sourceUrl: music.rows[0].source_url, embedUrl: music.rows[0].embed_url } : null,
+      backgroundUrl: background.rows[0]?.image_url || "",
       clan,
       listing: row.listing_id ? { id: row.listing_id, priceBcash: row.price_bcash, status: row.listing_status } : null,
       owner: row.owner_name ? { displayName: row.owner_name, avatarUrl: row.owner_avatar_url, profileSlug: row.owner_profile_slug, isSelf: Boolean(row.is_self_owner) } : null
@@ -604,6 +623,32 @@ app.put("/api/profile/about-me", async (req, res) => {
 });
 
 
+app.put("/api/profile/background", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  const rawUrl = typeof req.body?.url === "string" ? req.body.url.trim() : "";
+  try {
+    await ensureProfileBackground();
+    if (!rawUrl) {
+      await pool.query("DELETE FROM profile_backgrounds WHERE user_id = $1", [session.sub]);
+      return res.json({ ok: true, backgroundUrl: "", message: "Profile background removed." });
+    }
+    const imageUrl = parseProfileBackgroundUrl(rawUrl);
+    if (!imageUrl) return res.status(400).json({ error: "Enter a valid public HTTPS image URL." });
+    await pool.query(
+      `INSERT INTO profile_backgrounds (user_id, image_url, updated_at)
+       VALUES ($1, $2, now())
+       ON CONFLICT (user_id) DO UPDATE SET image_url = EXCLUDED.image_url, updated_at = now()`,
+      [session.sub, imageUrl]
+    );
+    res.json({ ok: true, backgroundUrl: imageUrl, message: "Profile background saved." });
+  } catch (error) {
+    console.error("[MARKETPLACE] Profile background update failed:", error.message);
+    res.status(500).json({ error: "Could not save profile background." });
+  }
+});
+
 app.put("/api/profile/music", async (req, res) => {
   const session = requireSession(req, res);
   if (!session) return;
@@ -636,6 +681,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
     await ensureProfileHearts();
     await ensureProfileAboutMe();
     await ensureProfileMusic();
+    await ensureProfileBackground();
     const viewer = readSession(req);
     const result = await pool.query(
       `SELECT u.id, u.discord_id, u.display_name, u.avatar_url,
@@ -668,6 +714,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
     const row = result.rows[0];
     const about = await pool.query("SELECT about_me FROM profile_about_me WHERE user_id = $1", [row.id]);
     const music = await pool.query("SELECT provider, source_url, embed_url FROM profile_music WHERE user_id = $1", [row.id]);
+    const background = await pool.query("SELECT image_url FROM profile_backgrounds WHERE user_id = $1", [row.id]);
     const clan = await getBarracksClan(row.discord_id);
     const owned = await pool.query(
       `SELECT u.display_name, u.avatar_url, latest.price_bcash, u.profile_slug
