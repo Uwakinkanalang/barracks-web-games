@@ -532,20 +532,22 @@ app.get("/api/marketplace", async (req, res) => {
     const session = readSession(req);
     const q = await pool.query(
       `SELECT l.id, l.user_id AS character_user_id, l.owner_user_id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at,
-              owner.display_name AS owner_name
+              owner.display_name AS owner_name, owner.discord_id AS owner_discord_id,
+              EXISTS (SELECT 1 FROM market_purchases p WHERE p.listing_id = l.id AND p.status = 'pending') AS purchase_pending
        FROM market_listings l
        JOIN game_users u ON u.id = l.user_id
        JOIN game_users owner ON owner.id = l.owner_user_id
        WHERE l.status = 'listed'
-         AND ($1::text IS NULL OR u.id::text <> $1)
-         AND NOT EXISTS (
-           SELECT 1 FROM market_purchases p
-           WHERE p.listing_id = l.id AND p.status = 'pending'
-         )
+         AND ($1::text IS NULL OR u.discord_id <> $1)
        ORDER BY l.created_at DESC`,
-      [session?.sub ? String(session.sub) : null]
+      [session?.discordId ? String(session.discordId) : null]
     );
-    res.json({ listings: q.rows.map(({ owner_user_id, character_user_id, ...listing }) => ({ ...listing, isMine: Boolean(session && String(session.sub) === String(owner_user_id)), characterId: String(character_user_id) })) });
+    res.json({ listings: q.rows.map(({ owner_user_id, owner_discord_id, character_user_id, ...listing }) => ({
+      ...listing,
+      isMine: Boolean(session && String(session.discordId) === String(owner_discord_id)),
+      purchasePending: Boolean(listing.purchase_pending),
+      characterId: String(character_user_id)
+    })) });    res.json({ listings: q.rows.map(({ owner_user_id, character_user_id, ...listing }) => ({ ...listing, isMine: Boolean(session && String(session.sub) === String(owner_user_id)), characterId: String(character_user_id) })) });
   } catch (error) {
     console.error("[MARKETPLACE] Could not load marketplace:", error.message);
     res.status(500).json({ error: "Could not load marketplace." });
