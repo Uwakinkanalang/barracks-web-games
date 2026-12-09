@@ -86,7 +86,11 @@
         }
       });
       bottom.append(button);
-      body.append(top, meta, bottom);
+      body.append(top, meta);
+      const profileLink = node("a", "public-profile-actions", "View profile ↗");
+      profileLink.href = "/" + encodeURIComponent(member.profile_slug || "");
+      profileLink.style.cssText = "display:inline-flex;margin:0 0 9px;color:var(--green);font-size:10px;text-decoration:none";
+      body.append(profileLink, bottom);
       article.append(avatarFor(member.avatar_url, member.display_name), body);
       cards.append(article);
     }
