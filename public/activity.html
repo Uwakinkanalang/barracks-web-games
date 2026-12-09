@@ -2,90 +2,49 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111812"><title>Barracks Friends Market — Discord Activity</title>
+<meta name="theme-color" content="#111812"><title>Barracks Friends Market</title>
 <style>
-:root{color-scheme:dark;--bg:#0e140f;--panel:#172019;--line:#304034;--text:#edf5ee;--muted:#9aaa9d;--green:#b9f477;--gold:#f4cc70}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% -10%,#2b402c 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}.wrap{width:min(1050px,calc(100% - 28px));margin:0 auto;padding:26px 0 40px}.brand{display:flex;align-items:center;gap:12px;font-weight:950;font-size:17px}.mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--green);color:#152014;font-size:22px}.sub{font-size:10px;color:var(--muted);letter-spacing:2px}.hero{margin:24px 0 18px;padding:24px;border:1px solid #40543f;border-radius:20px;background:linear-gradient(145deg,#213524,#141d16)}.eyebrow{color:var(--green);font-size:10px;font-weight:900;letter-spacing:2px}.hero h1{font-size:clamp(26px,5vw,38px);line-height:1.1;margin:8px 0}.hero p{color:var(--muted);margin:0;max-width:680px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:17px;min-width:0}.panel h2{font-size:17px;margin:0 0 4px}.desc{font-size:11px;color:var(--muted);margin:0 0 13px}.list{display:grid;gap:9px}.person{display:flex;align-items:center;gap:11px;padding:10px;background:#111a13;border:1px solid #ffffff12;border-radius:13px;min-width:0}.person img,.initial{width:44px;height:44px;flex:0 0 44px;border-radius:13px;object-fit:cover}.initial{display:grid;place-items:center;background:#2b402c;color:var(--green);font-weight:900;font-size:18px}.info{min-width:0;flex:1}.info strong{display:block;font-size:12px;overflow-wrap:anywhere}.info small{display:block;color:var(--muted);font-size:10px}.info a{color:inherit;text-decoration:none}.info a:hover{color:var(--green);text-decoration:underline}.group{margin-top:13px}.group:first-child{margin-top:0}.group h3{font-size:12px;color:var(--green);margin:0 0 7px}.empty{padding:18px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:12px}.status{padding:13px 15px;margin:16px 0;background:#17231a;border:1px solid #3a5039;border-radius:12px;color:var(--muted);font-size:12px}.status.error{border-color:#70423b;color:#ffd0c5}.status.ok{border-color:#496b3d;color:#d9f6c2}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.btn{border:0;border-radius:10px;background:var(--green);color:#172014;padding:10px 14px;font-weight:900;cursor:pointer}.btn.secondary{background:#26372a;color:var(--text);border:1px solid var(--line)}.foot{margin-top:20px;color:var(--muted);font-size:10px;text-align:center}@media(max-width:680px){.grid{grid-template-columns:1fr}.hero{padding:19px}.panel{padding:14px}}
+:root{color-scheme:dark;--bg:#0e140f;--panel:#172019;--line:#304034;--text:#edf5ee;--muted:#9aaa9d;--green:#b9f477;--gold:#f4cc70;--red:#ff9b8e}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% -10%,#2b402c 0,transparent 34%),var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}.wrap{width:min(1100px,calc(100% - 24px));margin:auto;padding:18px 0 32px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:10px;font-weight:950;letter-spacing:.3px}.mark{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--green);color:#152014;font-size:22px}.sub{font-size:9px;color:var(--muted);letter-spacing:2px}.wallet{border:1px solid #536c45;background:#1d2c1d;border-radius:12px;padding:8px 12px;color:var(--green);font-weight:900}.hero{margin:18px 0 14px;padding:20px;border:1px solid #40543f;border-radius:18px;background:linear-gradient(145deg,#213524,#141d16)}.eyebrow{color:var(--green);font-size:9px;font-weight:900;letter-spacing:2px}.hero h1{font-size:clamp(23px,4vw,34px);line-height:1.12;margin:7px 0}.hero p{color:var(--muted);margin:0}.nav{display:flex;gap:7px;overflow:auto;padding:3px 0 13px}.nav button,.btn{border:1px solid var(--line);border-radius:10px;background:#1c2920;color:var(--text);padding:9px 12px;font-weight:850;white-space:nowrap;cursor:pointer}.nav button.active,.btn.primary{background:var(--green);border-color:var(--green);color:#172014}.btn:disabled{opacity:.5;cursor:not-allowed}.section{display:none}.section.active{display:block}.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:5px 0 12px}.section-head h2{font-size:19px;margin:0}.section-head p{font-size:11px;color:var(--muted);margin:3px 0 0}.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.tools input{min-width:180px;flex:1}.field{background:#101811;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:10px 12px;font:inherit;min-width:0}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px;min-width:0}.person{display:flex;align-items:center;gap:10px;min-width:0}.avatar,.initial{width:48px;height:48px;flex:0 0 48px;border-radius:13px;object-fit:cover;background:#2b402c}.initial{display:grid;place-items:center;color:var(--green);font-weight:900;font-size:19px}.person-info{min-width:0;flex:1}.person-info strong{display:block;overflow-wrap:anywhere}.person-info small,.muted{display:block;color:var(--muted);font-size:11px}.price{font-size:17px;font-weight:950;color:var(--green);margin:12px 0 9px}.card-actions{display:flex;gap:7px;flex-wrap:wrap}.card-actions .btn{flex:1}.empty{padding:20px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:12px;grid-column:1/-1}.status{padding:11px 13px;margin:14px 0;background:#17231a;border:1px solid #3a5039;border-radius:11px;color:var(--muted);font-size:11px}.status.error{border-color:#70423b;color:#ffd0c5}.status.ok{border-color:#496b3d;color:#d9f6c2}.profile{display:grid;grid-template-columns:1fr 1fr;gap:12px}.profile .card h3{margin:0 0 10px}.about{width:100%;min-height:100px;resize:vertical}.rank-list{display:grid;gap:8px}.rank{display:flex;align-items:center;gap:10px;padding:9px;background:#111a13;border:1px solid #ffffff12;border-radius:11px}.rank-num{color:var(--gold);font-weight:950;width:25px}.rank .avatar,.rank .initial{width:38px;height:38px;flex-basis:38px}.rank .person-info small{font-size:10px}.rank-value{margin-left:auto;color:var(--green);font-weight:900;font-size:12px;text-align:right}.foot{text-align:center;color:var(--muted);font-size:10px;margin-top:18px}@media(max-width:650px){.profile{grid-template-columns:1fr}.hero{padding:16px}.wallet{font-size:12px}}
 </style>
 </head>
-<body>
-<main class="wrap">
-  <div class="brand"><div class="mark">B</div><div>BARRACKS FRIENDS MARKET<div class="sub">DISCORD ACTIVITY</div></div></div>
-  <section class="hero"><div class="eyebrow">YOUR DISCORD SOCIAL CIRCLE</div><h1>Find your Barracks friends.</h1><p>See which of your Discord friends have joined Barracks Friends Market and which members they currently own.</p></section>
-  <div id="status" class="status">Waiting for Discord Activity… Open this page from Discord to connect.</div>
-  <div class="grid">
-    <section class="panel"><h2>My Friends</h2><p class="desc">Your Discord friends who have a Barracks Friends Market profile.</p><div id="friends" class="list"><div class="empty">Connect to Discord to load friends.</div></div></section>
-    <section class="panel"><h2>Friends I Bought</h2><p class="desc">Members currently owned by your Discord friends.</p><div id="bought" class="list"><div class="empty">Connect to Discord to load their collections.</div></div></section>
-  </div>
-  <div class="actions"><button class="btn secondary" id="refresh" hidden>Refresh friends</button><button class="btn" id="website">Open Friends Market website</button></div>
-  <div class="foot">Your Discord friend list is used only to match friends with registered Barracks market profiles. It is not saved as a friend-list database.</div>
+<body><main class="wrap">
+<header class="top"><div class="brand"><div class="mark">B</div><div>BARRACKS FRIENDS MARKET<div class="sub">DISCORD ACTIVITY</div></div></div><div class="wallet" id="wallet">bCash · Loading</div></header>
+<section class="hero"><div class="eyebrow">BARRACKS SOCIAL MARKET</div><h1>Collect friends. Build your collection.</h1><p>Buy members with bCash, collect friends, and check your place on the rankings — without leaving Discord.</p></section>
+<div id="status" class="status">Connecting to Discord Activity…</div>
+<nav class="nav" id="nav" hidden>
+<button class="active" data-tab="market">Marketplace</button><button data-tab="collection">My Friends</button><button data-tab="owner">My Owner</button><button data-tab="friends">Discord Friends</button><button data-tab="profile">My Profile</button><button data-tab="rankings">Rankings</button>
+</nav>
+<section class="section active" id="market">
+<div class="section-head"><div><h2>Member Marketplace</h2><p>Make an offer higher than the current market value to buy a member.</p></div><button class="btn" id="marketRefresh">Refresh</button></div>
+<div class="tools"><input class="field" id="search" placeholder="Search Barracks members…"></div><div class="cards" id="listings"><div class="empty">Loading marketplace…</div></div>
+</section>
+<section class="section" id="collection"><div class="section-head"><div><h2>My Friends</h2><p>Members currently in your collection.</p></div><button class="btn" id="collectionRefresh">Refresh</button></div><div class="cards" id="collectionCards"><div class="empty">Loading your collection…</div></div></section>
+<section class="section" id="owner"><div class="section-head"><div><h2>My Owner</h2><p>The Barracks member who currently owns your profile.</p></div></div><div class="cards" id="ownerCard"><div class="empty">Loading owner…</div></div></section>
+<section class="section" id="friends"><div class="section-head"><div><h2>Discord Friends</h2><p>Friends who have a Barracks Friends Market profile and their collections.</p></div><button class="btn" id="friendsRefresh">Refresh</button></div><div class="profile"><div class="card"><h3>My Friends</h3><div class="cards" id="discordFriends"><div class="empty">Loading Discord friends…</div></div></div><div class="card"><h3>Friends I Bought</h3><div id="friendsBought" class="cards"><div class="empty">Loading friends' collections…</div></div></div></div></section>
+<section class="section" id="profile"><div class="section-head"><div><h2>My Profile</h2><p>Your Barracks Friends Market profile.</p></div><button class="btn" id="profileRefresh">Refresh</button></div><div class="profile"><div class="card" id="profileCard"><div class="empty">Loading profile…</div></div><div class="card"><h3>About Me</h3><textarea class="field about" id="aboutMe" maxlength="500" placeholder="Tell other Barracks members about yourself…"></textarea><div class="muted" id="aboutCount">0/500</div><button class="btn primary" id="saveAbout">Save About Me</button></div><div class="card"><h3>My Owner</h3><div id="profileOwner" class="muted">Loading…</div></div><div class="card"><h3>Members I Own</h3><div id="profileCollection" class="cards"></div></div></div></section>
+<section class="section" id="rankings"><div class="section-head"><div><h2>Market Rankings</h2><p>Top Barracks members across the market.</p></div><button class="btn" id="rankRefresh">Refresh</button></div><div class="profile"><div class="card"><h3>Most Valuable</h3><div class="rank-list" id="rankValue"></div></div><div class="card"><h3>Highest Sale</h3><div class="rank-list" id="rankSale"></div></div><div class="card"><h3>Most Popular</h3><div class="rank-list" id="rankPopular"></div></div><div class="card"><h3>Top Owners</h3><div class="rank-list" id="rankOwners"></div></div></div></section>
+<div class="foot">Barracks Friends Market · Your bCash wallet and collection are shared with the website.</div>
 </main>
 <script type="module">
-const statusEl=document.getElementById("status");
-const friendsEl=document.getElementById("friends");
-const boughtEl=document.getElementById("bought");
-const refreshButton=document.getElementById("refresh");
-const money=n=>"₱ "+new Intl.NumberFormat("en-PH").format(Number(n||0));
-const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function setStatus(message,type=""){statusEl.textContent=message;statusEl.className="status"+(type?" "+type:"")}
-function avatar(url,name){return url?'<img src="'+esc(url)+'" alt="">':'<div class="initial">'+esc(String(name||"?").slice(0,1).toUpperCase())+'</div>'}
-function person(item,sub=""){return '<article class="person">'+avatar(item.avatarUrl,item.displayName)+'<div class="info"><strong><a href="'+esc(item.profileUrl||"#")+'" target="_blank" rel="noopener">'+esc(item.displayName)+'</a></strong><small>'+esc(sub)+'</small></div></article>'}
-function render(data){
-  friendsEl.replaceChildren();boughtEl.replaceChildren();
-  if(!data.friends.length) friendsEl.innerHTML='<div class="empty">None of your Discord friends have a Barracks market profile yet.</div>';
-  else friendsEl.innerHTML=data.friends.map(f=>person(f,"Barracks member")).join("");
-  if(!data.friendsTheyBought.length) boughtEl.innerHTML='<div class="empty">Your Barracks friends do not currently own other members.</div>';
-  else boughtEl.innerHTML=data.friendsTheyBought.map(group=>'<div class="group"><h3>'+esc(group.friend.displayName)+'</h3>'+group.members.map(m=>person(m,money(m.priceBcash))).join("")+'</div>').join("");
-}
-let sdk=null,token=null;
-async function connect(){
-  refreshButton.hidden=true;
-  try{
-    setStatus("Connecting to Discord…");
-    const configResponse=await fetch("/api/activity/config",{cache:"no-store"});
-    const config=await configResponse.json();
-    if(!configResponse.ok) throw new Error(config.error||"Discord Activity is not configured.");
-    const {DiscordSDK}=await import("https://esm.sh/@discord/embedded-app-sdk@2.5.0");
-    sdk=new DiscordSDK(config.clientId);
-    await sdk.ready();
-    setStatus("Requesting permission to read your Discord friends…");
-    const {code}=await sdk.commands.authorize({
-      client_id:config.clientId,response_type:"code",state:crypto.randomUUID(),prompt:"none",
-      scope:["identify","relationships.read"]
-    });
-    const tokenResponse=await fetch("/api/activity/token",{
-      method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})
-    });
-    const tokenData=await tokenResponse.json();
-    if(!tokenResponse.ok) throw new Error(tokenData.error||"Could not authorize Discord.");
-    token=tokenData.access_token;
-    const auth=await sdk.commands.authenticate({access_token:token});
-    if(!auth?.user?.id) throw new Error("Discord could not verify your account.");
-    setStatus("Loading your Discord friends…");
-    await loadFriends();
-    refreshButton.hidden=false;
-  }catch(error){
-    console.error("[Barracks Activity]",error);
-    setStatus(error.message||"Could not connect to Discord. Open this page from the Discord Activity launcher.", "error");
-  }
-}
-async function loadFriends(){
-  if(!sdk||!token) return;
-  const result=await sdk.commands.getRelationships();
-  const relationships=Array.isArray(result)?result:(result.relationships||[]);
-  const friendIds=[...new Set(relationships.filter(r=>Number(r.type)===1||String(r.type).toUpperCase()==="FRIEND").map(r=>r.user?.id||r.id).filter(id=>/^\d{17,20}$/.test(String(id||""))).map(String))];
-  const response=await fetch("/api/activity/friends",{
-    method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-    body:JSON.stringify({friendIds})
-  });
-  const data=await response.json();
-  if(!response.ok) throw new Error(data.error||"Could not match your Discord friends.");
-  render(data);
-  setStatus("Connected · "+friendIds.length+" Discord friends checked · "+data.friends.length+" Barracks members found","ok");
-}
-refreshButton.addEventListener("click",()=>loadFriends().catch(e=>setStatus(e.message,"error")));
-document.getElementById("website").addEventListener("click",()=>window.open("/marketplace","_blank","noopener"));
+const $=id=>document.getElementById(id), money=n=>"₱ "+Number(n||0).toLocaleString("en-PH"), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let sdk,token,friendIds=[],profileData=null,listingCache=[];
+function status(msg,type=""){ $("status").textContent=msg;$("status").className="status"+(type?" "+type:"");}
+function avatar(url,name){return url?'<img class="avatar" src="'+esc(url)+'" alt="">':'<div class="initial">'+esc(String(name||"?").slice(0,1).toUpperCase())+'</div>'}
+function card(item,sub,price,actions=""){return '<article class="card"><div class="person">'+avatar(item.avatarUrl,item.displayName)+'<div class="person-info"><strong>'+esc(item.displayName||"Barracks Member")+'</strong><small>'+esc(sub||"Barracks member")+'</small></div></div>'+(price!==undefined?'<div class="price">'+money(price)+'</div>':"")+(actions?'<div class="card-actions">'+actions+'</div>':"")+'</article>'}
+async function api(url,options={}){const r=await fetch(url,{cache:"no-store",...options,headers:{...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed ("+r.status+")");return d}
+function tab(name){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===name));}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
+async function loadWallet(){const d=await api("/api/wallet");$("wallet").textContent="bCash · "+money(d.wallet)}
+async function loadMarket(){const d=await api("/api/marketplace");listingCache=d.listings||[];renderMarket()}
+function renderMarket(){const q=$("search").value.trim().toLowerCase();const items=listingCache.filter(x=>String(x.display_name||"").toLowerCase().includes(q));$("listings").innerHTML=items.length?items.map(x=>card({displayName:x.display_name,avatarUrl:x.avatar_url},"Current owner: "+(x.owner_name||"Barracks member"),x.price_bcash,'<button class="btn primary" data-buy="'+esc(x.id)+'" data-price="'+esc(x.price_bcash)+'" '+(x.purchasePending||x.isMine?'disabled':'')+'>'+(x.isMine?"Your member":x.purchasePending?"Purchase pending":"Make offer")+'</button>')).join(""):'<div class="empty">No members found.</div>';document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(b.dataset.buy,Number(b.dataset.price),b)))}
+async function buy(id,current,button){const raw=window.prompt("Enter your offer in bCash. It must be higher than "+money(current)+".",String(current+1000));if(raw===null)return;const amount=Number(raw.trim());if(!Number.isSafeInteger(amount)||amount<=current){status("Your offer must be a whole number higher than "+money(current)+".","error");return;}if(!window.confirm("Offer "+money(amount)+" for this member? The current owner receives the full payment and ownership transfers immediately."))return;button.disabled=true;button.textContent="Processing…";try{const d=await api("/api/marketplace/purchase",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({listingId:id,offerBcash:amount})});if(d.pending){status(d.message||"Purchase is being verified. Refresh in a moment.");}else{status("Purchase complete. Your new friend is in your collection!","ok");await Promise.all([loadWallet(),loadMarket(),loadCollection()]);}}catch(e){status(e.message,"error");button.disabled=false;button.textContent="Make offer";}}
+async function loadCollection(){const [d,p]=await Promise.all([api("/api/collection"),api("/api/profile")]);const items=(d.collection||[]).filter(x=>!x.isSelf);$("collectionCards").innerHTML=items.length?items.map(x=>card(x,"In your collection",x.priceBcash)).join(""):'<div class="empty">You have not bought any members yet.</div>';const owner=p.profile?.owner;$("ownerCard").innerHTML=owner?card(owner,owner.isSelf?"You own your profile":"Your current owner",undefined):'<div class="empty">Owner information is unavailable.</div>';return {items,profile:p.profile}}
+async function loadProfile(){const [{profile},collection]=await Promise.all([api("/api/profile"),api("/api/collection")]);profileData=profile;$("profileCard").innerHTML='<div class="person">'+avatar(profile.avatarUrl,profile.displayName)+'<div class="person-info"><strong>'+esc(profile.displayName)+'</strong><small>♥ '+Number(profile.popularity||0)+' popularity · '+esc(profile.clan?.name||"No clan")+'</small></div></div><div class="price">Market value · '+money(profile.listing?.priceBcash||10000)+'</div><small class="muted">Profile: '+esc(profile.profileUrl||"")+'</small>';$("aboutMe").value=profile.aboutMe||"";$("aboutCount").textContent=$("aboutMe").value.length+"/500";$("profileOwner").textContent=profile.owner?(profile.owner.isSelf?"You own your profile":profile.owner.displayName):"No owner information";const items=(collection.collection||[]).filter(x=>!x.isSelf);$("profileCollection").innerHTML=items.length?items.map(x=>card(x,"You own this member",x.priceBcash)).join(""):'<div class="empty">No members collected yet.</div>'}
+async function saveAbout(){try{const d=await api("/api/profile/about-me",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({aboutMe:$("aboutMe").value})});status("About Me saved.","ok");}catch(e){status(e.message,"error")}}
+async function loadFriends(){const result=await sdk.commands.getRelationships();const relationships=Array.isArray(result)?result:(result.relationships||[]);friendIds=[...new Set(relationships.filter(r=>Number(r.type)===1||String(r.type).toUpperCase()==="FRIEND").map(r=>r.user?.id||r.id).filter(id=>/^\d{17,20}$/.test(String(id||""))).map(String))];const d=await api("/api/activity/friends",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({friendIds})});$("discordFriends").innerHTML=d.friends.length?d.friends.map(x=>card(x,"Barracks member")).join(""):'<div class="empty">No Discord friends with a market profile found.</div>';const groups=d.friendsTheyBought||[];$("friendsBought").innerHTML=groups.length?groups.map(g=>'<div class="card"><strong>'+esc(g.friend.displayName)+'</strong><div class="cards">'+g.members.map(m=>card(m,"Owned by your friend",m.priceBcash)).join("")+'</div></div>').join(""):'<div class="empty">Your Barracks friends do not currently own other members.</div>';status("Connected · "+friendIds.length+" Discord friends checked · "+d.friends.length+" market profiles found.","ok")}
+async function loadRankings(){const {rankings:r}=await api("/api/rankings");const sets=[["rankValue",r.mostValuable,x=>money(x.value)],["rankSale",r.highestSale,x=>money(x.value)],["rankPopular",r.mostPopular,x=>Number(x.value||0)+" hearts"],["rankOwners",r.topOwners,x=>money(x.value)+" · "+Number(x.friends||0)+" members"]];for(const [id,items,val] of sets){$(id).innerHTML=items.length?items.map((x,i)=>'<div class="rank"><span class="rank-num">#'+(i+1)+'</span>'+avatar(x.avatarUrl,x.displayName)+'<div class="person-info"><strong>'+esc(x.displayName)+'</strong></div><span class="rank-value">'+esc(val(x))+'</span></div>').join(""):'<div class="empty">No ranking data yet.</div>'}}
+$("search").addEventListener("input",renderMarket);$("marketRefresh").addEventListener("click",()=>loadMarket().catch(e=>status(e.message,"error")));$("collectionRefresh").addEventListener("click",()=>loadCollection().catch(e=>status(e.message,"error")));$("profileRefresh").addEventListener("click",()=>loadProfile().catch(e=>status(e.message,"error")));$("rankRefresh").addEventListener("click",()=>loadRankings().catch(e=>status(e.message,"error")));$("friendsRefresh").addEventListener("click",()=>loadFriends().catch(e=>status(e.message,"error")));$("aboutMe").addEventListener("input",()=>$("aboutCount").textContent=$("aboutMe").value.length+"/500");$("saveAbout").addEventListener("click",saveAbout);
+async function connect(){try{status("Connecting to Discord…");const cfg=await api("/api/activity/config");const {DiscordSDK}=await import("https://esm.sh/@discord/embedded-app-sdk@2.5.0");sdk=new DiscordSDK(cfg.clientId);await sdk.ready();status("Requesting Discord permissions…");const {code}=await sdk.commands.authorize({client_id:cfg.clientId,response_type:"code",state:crypto.randomUUID(),prompt:"none",scope:["identify","relationships.read"]});const tokenData=await api("/api/activity/token",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});token=tokenData.access_token;const auth=await sdk.commands.authenticate({access_token:token});if(!auth?.user?.id)throw new Error("Discord could not verify your account.");await api("/api/activity/session",{method:"POST",headers:{"Authorization":"Bearer "+token}});$("nav").hidden=false;status("Connected as "+(auth.user.global_name||auth.user.username||"Barracks member"),"ok");await Promise.all([loadWallet(),loadMarket(),loadCollection(),loadProfile(),loadRankings(),loadFriends()]);}catch(e){console.error("[Barracks Activity]",e);status(e.message||"Could not connect. Reopen the Activity from Discord.","error")}}
 connect();
-</script>
-</body>
-</html>
+</script></body></html>
