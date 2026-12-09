@@ -318,6 +318,7 @@ async function botMarketplaceRequest(pathname, options = {}) {
 }
 
 app.get("/api/wallet", async (req, res) => {
+  res.set("Cache-Control", "no-store");
   const session = requireSession(req, res);
   if (!session) return;
   try {
