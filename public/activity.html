@@ -46,5 +46,17 @@ async function loadFriends(){const result=await sdk.commands.getRelationships();
 async function loadRankings(){const {rankings:r}=await api("/api/rankings");const sets=[["rankValue",r.mostValuable,x=>money(x.value)],["rankSale",r.highestSale,x=>money(x.value)],["rankPopular",r.mostPopular,x=>Number(x.value||0)+" hearts"],["rankOwners",r.topOwners,x=>money(x.value)+" · "+Number(x.friends||0)+" members"]];for(const [id,items,val] of sets){$(id).innerHTML=items.length?items.map((x,i)=>'<div class="rank"><span class="rank-num">#'+(i+1)+'</span>'+avatar(x.avatarUrl,x.displayName)+'<div class="person-info"><strong>'+esc(x.displayName)+'</strong></div><span class="rank-value">'+esc(val(x))+'</span></div>').join(""):'<div class="empty">No ranking data yet.</div>'}}
 $("search").addEventListener("input",renderMarket);$("marketRefresh").addEventListener("click",()=>loadMarket().catch(e=>status(e.message,"error")));$("collectionRefresh").addEventListener("click",()=>loadCollection().catch(e=>status(e.message,"error")));$("profileRefresh").addEventListener("click",()=>loadProfile().catch(e=>status(e.message,"error")));$("rankRefresh").addEventListener("click",()=>loadRankings().catch(e=>status(e.message,"error")));$("friendsRefresh").addEventListener("click",()=>loadFriends().catch(e=>status(e.message,"error")));$("aboutMe").addEventListener("input",()=>$("aboutCount").textContent=$("aboutMe").value.length+"/500");$("saveAbout").addEventListener("click",saveAbout);
 async function connect(){try{status("Connecting to Discord…");const cfg=await api("/api/activity/config");const {DiscordSDK}=await import("https://esm.sh/@discord/embedded-app-sdk@2.5.0");sdk=new DiscordSDK(cfg.clientId);await sdk.ready();status("Requesting Discord permissions…");const {code}=await sdk.commands.authorize({client_id:cfg.clientId,response_type:"code",state:crypto.randomUUID(),prompt:"none",scope:["identify","relationships.read"]});const tokenData=await api("/api/activity/token",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})});token=tokenData.access_token;const auth=await sdk.commands.authenticate({access_token:token});if(!auth?.user?.id)throw new Error("Discord could not verify your account.");await api("/api/activity/session",{method:"POST",headers:{"Authorization":"Bearer "+token}});$("nav").hidden=false;status("Connected as "+(auth.user.global_name||auth.user.username||"Barracks member"),"ok");await Promise.all([loadWallet(),loadMarket(),loadCollection(),loadProfile(),loadRankings(),loadFriends()]);}catch(e){console.error("[Barracks Activity]",e);status(e.message||"Could not connect. Reopen the Activity from Discord.","error")}}
-connect();
+const activityParams=new URLSearchParams(window.location.search);
+if(activityParams.has("frame_id")||activityParams.has("instance_id")){
+  connect();
+}else{
+  $("nav").hidden=true;
+  document.querySelectorAll(".section").forEach(section=>section.hidden=true);
+  status("This page is a Discord Activity. Open it from Discord, or visit the website marketplace.");
+  const link=document.createElement("a");
+  link.href="/";
+  link.textContent="Open Barracks Friends Market";
+  link.style.cssText="display:inline-block;margin-top:8px;color:#b9f477;font-weight:900";
+  $("status").append(document.createElement("br"),link);
+}
 </script></body></html>
