@@ -470,24 +470,40 @@ async function ensureProfileHearts() {
 async function ensureProfileMusic() {
   await pool.query(`CREATE TABLE IF NOT EXISTS profile_music (
     user_id bigint PRIMARY KEY REFERENCES game_users(id) ON DELETE CASCADE,
-    provider text NOT NULL CHECK (provider IN ('youtube', 'spotify')),
+    provider text NOT NULL CHECK (provider IN ('youtube', 'spotify', 'audio')),
     source_url text NOT NULL,
     embed_url text NOT NULL,
     updated_at timestamptz NOT NULL DEFAULT now()
   )`);
+  await pool.query(`DO $
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = 'profile_music'::regclass
+          AND contype = 'c'
+          AND pg_get_constraintdef(oid) LIKE '%audio%'
+      ) THEN
+        ALTER TABLE profile_music DROP CONSTRAINT IF EXISTS profile_music_provider_check;
+        ALTER TABLE profile_music ADD CONSTRAINT profile_music_provider_check
+          CHECK (provider IN ('youtube', 'spotify', 'audio'));
+      END IF;
+    END
+  $`);
 }
 function parseProfileMusicUrl(value) {
   if (typeof value !== "string" || value.length > 500) return null;
   let parsed;
   try { parsed = new URL(value.trim()); } catch { return null; }
-  if (parsed.protocol !== "https:") return null;
-  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+  const host = parsed.hostname.toLowerCase().replace(/^www\\./, "");
   if (host === "open.spotify.com") {
-    const match = parsed.pathname.match(/^\/(?:intl-[a-z]{2}\/)?(track|album|playlist)\/([A-Za-z0-9]{22})\/?$/i);
+    const match = parsed.pathname.match(/^\\/(?:intl-[a-z]{2}\\/)?(track|album|playlist)\\/([A-Za-z0-9]{22})\\/?$/i);
     if (!match) return null;
     const kind = match[1].toLowerCase(), id = match[2];
     return { provider: "spotify", sourceUrl: "https://open.spotify.com/" + kind + "/" + id, embedUrl: "https://open.spotify.com/embed/" + kind + "/" + id + "?utm_source=generator" };
   }
+  const extension = parsed.pathname.toLowerCase().match(/\\.(mp3|m4a|aac|ogg|opus|wav|flac)$/);
+  if (extension) return { provider: "audio", sourceUrl: parsed.toString(), embedUrl: "" };
   return null;
 }
 
@@ -600,7 +616,7 @@ app.put("/api/profile/music", async (req, res) => {
       return res.json({ ok: true, music: null, message: "Profile music removed." });
     }
     const music = parseProfileMusicUrl(rawUrl);
-    if (!music) return res.status(400).json({ error: "Only Spotify track, album, or playlist links are supported for music-only profiles." });
+    if (!music) return res.status(400).json({ error: "Use a Spotify track, album, or playlist link, or a direct HTTPS audio-file URL ending in .mp3, .m4a, .aac, .ogg, .opus, .wav, or .flac." });
     await pool.query(
       `INSERT INTO profile_music (user_id, provider, source_url, embed_url, updated_at)
        VALUES ($1, $2, $3, $4, now())
