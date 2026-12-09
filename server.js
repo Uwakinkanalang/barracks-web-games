@@ -475,8 +475,8 @@ app.post("/api/marketplace/purchase", async (req, res) => {
           row.buyer_user_id, -Number(row.price_bcash), String(row.listing_id),
           row.idempotency_key + ":buyer", row.seller_user_id,
           JSON.stringify({ listingId: row.listing_id, sellerUserId: row.seller_user_id }),
-          Number(row.price_bcash), row.idempotency_key + ":seller",
-          JSON.stringify({ listingId: row.listing_id, buyerUserId: row.buyer_user_id })
+          Number(row.price_bcash) - Number(transfer.body.platformFee || 0), row.idempotency_key + ":seller",
+          JSON.stringify({ listingId: row.listing_id, buyerUserId: row.buyer_user_id, platformFee: Number(transfer.body.platformFee || 0) })
         ]
       );
       await finalize.query(
@@ -494,8 +494,12 @@ app.post("/api/marketplace/purchase", async (req, res) => {
         );
       }
       await finalize.query(
-        "UPDATE market_purchases SET status = 'completed', failure_reason = NULL, updated_at = now() WHERE idempotency_key = $1",
-        [row.idempotency_key]
+        "UPDATE market_purchases SET status = 'completed', platform_fee_bcash = $2, failure_reason = NULL, updated_at = now() WHERE idempotency_key = $1",
+        [row.idempotency_key, Number(transfer.body.platformFee || 0)]
+      );
+      await finalize.query(
+        "INSERT INTO market_treasury_ledger (amount, transaction_type, reference_id, idempotency_key, metadata) VALUES ($1, 'marketplace_fee', $2, $3, $4::jsonb) ON CONFLICT (idempotency_key) DO NOTHING",
+        [Number(transfer.body.platformFee || 0), String(row.listing_id), row.idempotency_key + ":fee", JSON.stringify({ buyerUserId: row.buyer_user_id, sellerUserId: row.seller_user_id })]
       );
     }
     await finalize.query("COMMIT");
