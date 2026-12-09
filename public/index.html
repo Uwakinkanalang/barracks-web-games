@@ -39,7 +39,7 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
  </div>
  <section id="market" class="section active">
   <div class="toolbar"><div><div class="eyebrow">Find your next friend</div><h2>Member Marketplace</h2><p>Only members who opt in can appear here.</p></div><div class="filters"><input class="search" id="search" placeholder="Search members…" aria-label="Search members"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="popular">Popular</button><button class="filter" data-filter="new">New</button></div></div>
-  <div class="cards" id="marketCards"></div>
+  <div class="cards" id="marketCards"><div class="empty">Loading member listings…</div></div>
   <div class="notice"><strong>Marketplace:</strong> Only members who choose to list themselves appear here. Listing profiles is active; purchases and bCash transfers will be enabled after the secure Barracks-Bot economy connection is completed.</div>
  </section>
  <section id="collection" class="section">
@@ -58,25 +58,12 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 <footer class="wrap footer"><span>© Barracks Friends Market · Community game</span><span>Voluntary participation · Fair play · Secure bCash transactions</span></footer>
 <div class="toast" id="toast"></div>
 <script>
-const members=[
- {id:1,name:"PixelPilot",tag:"@pixelpilot",value:25000,pop:120,emoji:"🧑🏻‍🚀",tone:"",kind:"popular"},
- {id:2,name:"LunaFox",tag:"@lunafox",value:18000,pop:98,emoji:"👩🏽‍🎤",tone:"p2",kind:"new"},
- {id:3,name:"ShadowByte",tag:"@shadowbyte",value:32000,pop:156,emoji:"🧑🏼‍🎨",tone:"p3",kind:"popular"},
- {id:4,name:"MochiBear",tag:"@mochibear",value:12500,pop:76,emoji:"🐻",tone:"p4",kind:"new"},
- {id:5,name:"NovaRider",tag:"@novarider",value:21500,pop:111,emoji:"🧑🏽‍🚀",tone:"p5",kind:"popular"},
- {id:6,name:"Minty",tag:"@minty",value:9500,pop:62,emoji:"🐸",tone:"p6",kind:"new"}
-];
-let owned=[];let filter="all";
-const money=n=>new Intl.NumberFormat("en-PH").format(n);
-function card(m){return '<article class="member"><div class="portrait '+m.tone+'">'+m.emoji+'</div><div class="memberbody"><div class="membertop"><h3>'+m.name+'</h3><span class="status">OPTED IN</span></div><div class="meta">'+m.tag+' · ♥ '+m.pop+' popularity</div><div class="memberbottom"><span class="price">₱ '+money(m.value)+'</span><button class="buy" data-preview="'+m.id+'">View profile</button></div></div></article>'}
-function render(){let q=document.getElementById("search").value.toLowerCase();let list=members.filter(m=>(filter==="all"||m.kind===filter)&&(m.name.toLowerCase().includes(q)||m.tag.includes(q)));document.getElementById("marketCards").innerHTML=list.length?list.map(card).join(""):'<div class="empty">No members match your search.</div>';document.getElementById("collectionCards").innerHTML=owned.length?owned.map(card).join(""):'<div class="empty">Your collection is empty in this preview.</div>';document.getElementById("ownedCount").textContent=owned.length+" / 10";}
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));}));
-document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));render()}));
-document.getElementById("search").addEventListener("input",render);
-document.addEventListener("click",e=>{const b=e.target.closest("[data-preview]");if(b){const m=members.find(x=>x.id===Number(b.dataset.preview));toast(m.name+" · Preview listing. Discord login is not connected yet.");}});
-document.getElementById("menuBtn").addEventListener("click",()=>toast("Use the Marketplace, My Friends and Activity tabs on desktop. Mobile navigation is being refined."));
-render();
+document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));document.dispatchEvent(new CustomEvent("market-filter",{detail:b.dataset.filter}));}));
+document.getElementById("search").addEventListener("input",e=>document.dispatchEvent(new CustomEvent("market-search",{detail:e.target.value})));
+document.getElementById("menuBtn").addEventListener("click",()=>toast("Use the navigation tabs to explore the market."));
+;
 const authBtn=document.getElementById("authBtn");
 async function refreshAuth(){
  try{
