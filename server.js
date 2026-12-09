@@ -86,6 +86,109 @@ app.get("/health", async (_req, res) => {
   res.status(database === "error" ? 503 : 200).json({ ok: database !== "error", service: "Barracks Friends Market", database });
 });
 
+app.get("/api/activity/config", (_req, res) => {
+  if (!process.env.DISCORD_CLIENT_ID) return res.status(503).json({ error: "Discord application is not configured." });
+  res.set("Cache-Control", "no-store");
+  res.json({ clientId: process.env.DISCORD_CLIENT_ID });
+});
+
+app.post("/api/activity/token", async (req, res) => {
+  const code = typeof req.body?.code === "string" ? req.body.code : "";
+  if (!code || code.length > 2048 || !discordConfigured()) {
+    return res.status(400).json({ error: "Invalid Activity authorization code." });
+  }
+  try {
+    const tokenResponse = await fetch("https://discord.com/api/oauth2/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: process.env.DISCORD_CLIENT_ID,
+        client_secret: process.env.DISCORD_CLIENT_SECRET,
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: "https://127.0.0.1"
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    const token = await tokenResponse.json().catch(() => ({}));
+    if (!tokenResponse.ok || !token.access_token) {
+      console.error("[ACTIVITY] Discord token exchange failed:", token.error || tokenResponse.status);
+      return res.status(401).json({ error: "Discord authorization could not be completed. Please reopen the Activity." });
+    }
+    res.set("Cache-Control", "no-store");
+    res.json({ access_token: token.access_token });
+  } catch (error) {
+    console.error("[ACTIVITY] Token exchange unavailable:", error.message);
+    res.status(503).json({ error: "Discord authorization is temporarily unavailable." });
+  }
+});
+
+app.post("/api/activity/friends", async (req, res) => {
+  const authHeader = String(req.headers.authorization || "");
+  const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  const friendIds = Array.isArray(req.body?.friendIds) ? req.body.friendIds : null;
+  if (!accessToken || accessToken.length > 8192 || !friendIds || friendIds.length > 1000 ||
+      friendIds.some(id => typeof id !== "string" || !/^\\d{17,20}$/.test(id))) {
+    return res.status(400).json({ error: "Invalid Discord friends request." });
+  }
+  try {
+    const identityResponse = await fetch("https://discord.com/api/users/@me", {
+      headers: { Authorization: "Bearer " + accessToken },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!identityResponse.ok) return res.status(401).json({ error: "Discord authorization expired. Reopen the Activity." });
+    const discordUser = await identityResponse.json();
+    const self = await pool.query("SELECT id FROM game_users WHERE discord_id = $1", [discordUser.id]);
+    if (!self.rowCount) return res.status(404).json({ error: "Create your Friends Market profile on the website first, then reopen this Activity." });
+    const uniqueIds = [...new Set(friendIds)].filter(id => id !== String(discordUser.id));
+    if (!uniqueIds.length) return res.json({ friends: [], friendsTheyBought: [] });
+
+    const friendsResult = await pool.query(
+      `SELECT id, discord_id, display_name, avatar_url, profile_slug
+       FROM game_users WHERE discord_id = ANY($1::text[])
+       ORDER BY display_name ASC`,
+      [uniqueIds]
+    );
+    const friends = friendsResult.rows.map(row => ({
+      discordId: row.discord_id, displayName: row.display_name,
+      avatarUrl: row.avatar_url, profileUrl: "/" + row.profile_slug
+    }));
+    if (!friends.length) return res.json({ friends: [], friendsTheyBought: [] });
+
+    const boughtResult = await pool.query(
+      `SELECT owner.discord_id AS friend_discord_id,
+              member.display_name AS member_name, member.avatar_url AS member_avatar,
+              member.profile_slug AS member_slug, latest.price_bcash
+       FROM game_users owner
+       JOIN market_listings latest ON latest.owner_user_id = owner.id AND latest.status = 'listed'
+       JOIN game_users member ON member.id = latest.user_id
+       WHERE owner.discord_id = ANY($1::text[]) AND owner.id <> member.id
+       ORDER BY owner.display_name ASC, member.display_name ASC`,
+      [friends.map(friend => friend.discordId)]
+    );
+    const grouped = new Map(friends.map(friend => [friend.discordId, {
+      friend, members: []
+    }]));
+    for (const row of boughtResult.rows) {
+      const group = grouped.get(row.friend_discord_id);
+      if (group) group.members.push({
+        displayName: row.member_name, avatarUrl: row.member_avatar,
+        profileUrl: "/" + row.member_slug, priceBcash: Number(row.price_bcash)
+      });
+    }
+    res.set("Cache-Control", "no-store");
+    res.json({
+      friends,
+      friendsTheyBought: [...grouped.values()].filter(group => group.members.length)
+    });
+  } catch (error) {
+    console.error("[ACTIVITY] Friend market lookup failed:", error.message);
+    res.status(500).json({ error: "Could not load your Barracks friends." });
+  }
+});
+
+app.get("/activity", (_req, res) => res.sendFile(path.join(root, "public", "activity.html")));
+
 app.get("/api/status", (_req, res) => res.json({
   game: "Barracks Friends Market",
   version: "0.3.0",
