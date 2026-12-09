@@ -1,0 +1,18 @@
+import express from "express";
+import pg from "pg";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const app=express();
+const PORT=process.env.PORT||3000;
+const root=path.dirname(fileURLToPath(import.meta.url));
+app.disable("x-powered-by");
+app.use(express.json({limit:"32kb"}));
+app.use(express.static(path.join(root,"public")));
+let pool=null;
+if(process.env.DATABASE_URL) pool=new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.NODE_ENV==="production"?{rejectUnauthorized:false}:undefined,max:5,idleTimeoutMillis:30000,connectionTimeoutMillis:10000});
+app.get("/health",async(_req,res)=>{let database="not_configured";if(pool){try{await pool.query("SELECT 1");database="connected";}catch{database="error";}}res.status(database==="error"?503:200).json({ok:database!=="error",service:"Barracks Friends Market",database});});
+app.get("/api/status",(_req,res)=>res.json({game:"Barracks Friends Market",version:"0.1.0",databaseConfigured:Boolean(pool),discordLoginConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET&&process.env.DISCORD_REDIRECT_URI)}));
+app.get("/api/marketplace",async(_req,res)=>{if(!pool)return res.status(503).json({error:"Database is not configured yet."});try{const q=await pool.query("SELECT id,display_name,avatar_url,price_bcash,popularity,created_at FROM market_listings WHERE status = $1 ORDER BY created_at DESC LIMIT 50",["listed"]);res.json({listings:q.rows});}catch{res.status(500).json({error:"Could not load marketplace."});}});
+app.get("/friends-market",(_req,res)=>res.sendFile(path.join(root,"public","index.html")));
+app.get("*",(_req,res)=>res.sendFile(path.join(root,"public","index.html")));
+app.listen(PORT,"0.0.0.0",()=>console.log("Friends Market listening on "+PORT));
