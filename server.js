@@ -344,6 +344,8 @@ app.post("/api/profiles/:slug/comments", async (req, res) => {
   const message = String(req.body?.message || "").trim();
   if (!message || message.length > 500) return res.status(400).json({ error: "Comments must be between 1 and 500 characters." });
   try {
+    const membership = await botMarketplaceRequest("/internal/marketplace/balance/" + encodeURIComponent(session.discordId));
+    if (!membership.response.ok) return res.status(403).json({ error: "Join the Barracks Discord server to post profile comments." });
     const target = await pool.query("SELECT id FROM game_users WHERE profile_slug = $1", [req.params.slug]);
     if (!target.rowCount) return res.status(404).json({ error: "Profile not found." });
     const recent = await pool.query("SELECT created_at FROM profile_comments WHERE author_user_id = $1 ORDER BY created_at DESC LIMIT 1", [session.sub]);
