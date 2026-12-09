@@ -141,15 +141,18 @@ app.get("/auth/discord/callback", async (req, res) => {
       ? "https://cdn.discordapp.com/avatars/" + discordUser.id + "/" + discordUser.avatar + ".png?size=128"
       : null;
     const displayName = String(discordUser.global_name || discordUser.username || "Barracks Member").slice(0, 80);
+    const baseSlug = String(discordUser.username || displayName).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "member";
+    const slugTaken = await pool.query("SELECT 1 FROM game_users WHERE profile_slug = $1 AND discord_id <> $2 LIMIT 1", [baseSlug, discordUser.id]);
+    const profileSlug = slugTaken.rowCount ? (baseSlug.slice(0, 25) + "-" + String(discordUser.id).slice(-6)) : baseSlug;
     const saved = await pool.query(
-      `INSERT INTO game_users (discord_id, display_name, avatar_url)
-       VALUES ($1, $2, $3)
+      `INSERT INTO game_users (discord_id, display_name, avatar_url, profile_slug)
+       VALUES ($1, $2, $3, $4)
        ON CONFLICT (discord_id) DO UPDATE SET
          display_name = EXCLUDED.display_name,
          avatar_url = EXCLUDED.avatar_url,
          updated_at = now()
-       RETURNING id, discord_id, display_name, avatar_url`,
-      [discordUser.id, displayName, avatar]
+       RETURNING id, discord_id, display_name, avatar_url, profile_slug`,
+      [discordUser.id, displayName, avatar, profileSlug]
     );
     const session = issueSession(saved.rows[0]);
     res.setHeader("Set-Cookie", COOKIE + "=" + encodeURIComponent(session) + "; " + cookieFlags + "; Max-Age=" + SESSION_TTL);
@@ -204,7 +207,7 @@ app.get("/api/profile", async (req, res) => {
   try {
     await ensureMarketProfiles();
     const q = await pool.query(
-      `SELECT u.display_name, u.avatar_url, u.popularity,
+      `SELECT u.display_name, u.avatar_url, u.popularity, u.profile_slug,
               l.id AS listing_id, l.price_bcash, l.status AS listing_status,
               owner.display_name AS owner_name, owner.avatar_url AS owner_avatar_url,
               (owner.id = u.id) AS is_self_owner
@@ -224,6 +227,8 @@ app.get("/api/profile", async (req, res) => {
     res.json({ profile: {
       displayName: row.display_name,
       avatarUrl: row.avatar_url,
+      profileSlug: row.profile_slug,
+      profileUrl: "/" + row.profile_slug,
       popularity: row.popularity,
       listing: row.listing_id ? { id: row.listing_id, priceBcash: row.price_bcash, status: row.listing_status } : null,
       owner: row.owner_name ? { displayName: row.owner_name, avatarUrl: row.owner_avatar_url, isSelf: Boolean(row.is_self_owner) } : null
@@ -231,6 +236,149 @@ app.get("/api/profile", async (req, res) => {
   } catch (error) {
     console.error("[MARKETPLACE] Profile lookup failed:", error.message);
     res.status(500).json({ error: "Could not load your game profile." });
+  }
+});
+
+app.put("/api/profile/slug", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  const slug = String(req.body?.slug || "").trim().toLowerCase();
+  if (!/^[a-z0-9](?:[a-z0-9-]{1,22}[a-z0-9])$/.test(slug) ||
+      ["api", "auth", "health", "friends-market", "dashboard", "login", "logout"].includes(slug)) {
+    return res.status(400).json({ error: "Use 3–24 characters: lowercase letters, numbers and hyphens." });
+  }
+  try {
+    const updated = await pool.query(
+      "UPDATE game_users SET profile_slug = $2, updated_at = now() WHERE id = $1 RETURNING profile_slug",
+      [session.sub, slug]
+    );
+    if (!updated.rowCount) return res.status(404).json({ error: "Profile not found." });
+    res.json({ ok: true, profileSlug: updated.rows[0].profile_slug, profileUrl: "/" + updated.rows[0].profile_slug });
+  } catch (error) {
+    if (error.code === "23505") return res.status(409).json({ error: "That profile URL is already taken. Try another one." });
+    console.error("[MARKETPLACE] Profile URL update failed:", error.message);
+    res.status(500).json({ error: "Could not update your profile URL." });
+  }
+});
+
+app.get("/api/profiles/:slug", async (req, res) => {
+  try {
+    await ensureMarketProfiles();
+    const result = await pool.query(
+      `SELECT u.id, u.display_name, u.avatar_url, u.popularity, u.profile_slug,
+              l.id AS listing_id, l.price_bcash, owner.display_name AS owner_name,
+              owner.avatar_url AS owner_avatar_url, (owner.id = u.id) AS is_self_owner
+       FROM game_users u
+       LEFT JOIN LATERAL (
+         SELECT id, owner_user_id, price_bcash
+         FROM market_listings WHERE user_id = u.id AND status = 'listed'
+         ORDER BY created_at DESC, id DESC LIMIT 1
+       ) l ON true
+       LEFT JOIN game_users owner ON owner.id = l.owner_user_id
+       WHERE u.profile_slug = $1`,
+      [req.params.slug]
+    );
+    if (!result.rowCount) return res.status(404).json({ error: "Profile not found." });
+    const row = result.rows[0];
+    const owned = await pool.query(
+      `SELECT u.display_name, u.avatar_url, latest.price_bcash, u.profile_slug
+       FROM game_users u
+       JOIN LATERAL (
+         SELECT owner_user_id, price_bcash
+         FROM market_listings WHERE user_id = u.id AND status = 'listed'
+         ORDER BY created_at DESC, id DESC LIMIT 1
+       ) latest ON latest.owner_user_id = $1
+       WHERE u.id <> $1
+       ORDER BY u.display_name ASC LIMIT 100`,
+      [row.id]
+    );
+    res.json({ profile: {
+      displayName: row.display_name,
+      avatarUrl: row.avatar_url,
+      popularity: Number(row.popularity || 0),
+      profileSlug: row.profile_slug,
+      profileUrl: "/" + row.profile_slug,
+      listing: row.listing_id ? { id: String(row.listing_id), priceBcash: Number(row.price_bcash) } : null,
+      owner: row.owner_name ? { displayName: row.owner_name, avatarUrl: row.owner_avatar_url, isSelf: Boolean(row.is_self_owner) } : null,
+      ownedMembers: owned.rows.map(member => ({
+        displayName: member.display_name, avatarUrl: member.avatar_url,
+        priceBcash: Number(member.price_bcash), profileUrl: "/" + member.profile_slug
+      }))
+    }});
+  } catch (error) {
+    console.error("[MARKETPLACE] Public profile lookup failed:", error.message);
+    res.status(500).json({ error: "Could not load this profile." });
+  }
+});
+
+app.get("/api/profiles/:slug/comments", async (req, res) => {
+  try {
+    const session = readSession(req);
+    const q = await pool.query(
+      `SELECT c.id, c.message, c.created_at, author.display_name AS author_name,
+              author.avatar_url AS author_avatar, author.profile_slug AS author_slug,
+              (author.id = $2 OR profile.id = $2) AS can_delete
+       FROM profile_comments c
+       JOIN game_users profile ON profile.id = c.profile_user_id
+       JOIN game_users author ON author.id = c.author_user_id
+       WHERE profile.profile_slug = $1
+       ORDER BY c.created_at DESC, c.id DESC LIMIT 100`,
+      [req.params.slug, session?.sub || null]
+    );
+    res.json({ comments: q.rows.map(row => ({
+      id: String(row.id), message: row.message, createdAt: row.created_at,
+      authorName: row.author_name, authorAvatar: row.author_avatar,
+      authorUrl: "/" + row.author_slug, canDelete: Boolean(row.can_delete)
+    }))});
+  } catch (error) {
+    console.error("[MARKETPLACE] Profile comments lookup failed:", error.message);
+    res.status(500).json({ error: "Could not load comments." });
+  }
+});
+
+app.post("/api/profiles/:slug/comments", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  const message = String(req.body?.message || "").trim();
+  if (!message || message.length > 500) return res.status(400).json({ error: "Comments must be between 1 and 500 characters." });
+  try {
+    const target = await pool.query("SELECT id FROM game_users WHERE profile_slug = $1", [req.params.slug]);
+    if (!target.rowCount) return res.status(404).json({ error: "Profile not found." });
+    const recent = await pool.query("SELECT created_at FROM profile_comments WHERE author_user_id = $1 ORDER BY created_at DESC LIMIT 1", [session.sub]);
+    if (recent.rowCount && Date.now() - new Date(recent.rows[0].created_at).getTime() < 5000) {
+      return res.status(429).json({ error: "Please wait a few seconds before posting another comment." });
+    }
+    const inserted = await pool.query(
+      "INSERT INTO profile_comments (profile_user_id, author_user_id, message) VALUES ($1, $2, $3) RETURNING id, message, created_at",
+      [target.rows[0].id, session.sub, message]
+    );
+    res.status(201).json({ ok: true, comment: { id: String(inserted.rows[0].id), message: inserted.rows[0].message, createdAt: inserted.rows[0].created_at } });
+  } catch (error) {
+    console.error("[MARKETPLACE] Profile comment create failed:", error.message);
+    res.status(500).json({ error: "Could not post your comment." });
+  }
+});
+
+app.delete("/api/profile-comments/:id", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  try {
+    const deleted = await pool.query(
+      `DELETE FROM profile_comments c
+       USING game_users profile
+       WHERE c.id = $1 AND profile.id = c.profile_user_id
+         AND (c.author_user_id = $2 OR profile.id = $2)
+       RETURNING c.id`,
+      [req.params.id, session.sub]
+    );
+    if (!deleted.rowCount) return res.status(404).json({ error: "Comment not found or you cannot delete it." });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("[MARKETPLACE] Profile comment delete failed:", error.message);
+    res.status(500).json({ error: "Could not delete this comment." });
   }
 });
 
