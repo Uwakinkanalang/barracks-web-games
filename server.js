@@ -333,6 +333,69 @@ function sameOrigin(req) {
 }
 
 
+app.get("/api/notifications", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  try {
+    await ensureMarketNotifications();
+    const [items, count] = await Promise.all([
+      pool.query(
+        `SELECT n.id, n.type, n.title, n.message, n.link, n.read_at, n.created_at,
+                actor.display_name AS actor_name, actor.avatar_url AS actor_avatar
+         FROM market_notifications n
+         LEFT JOIN game_users actor ON actor.id = n.actor_user_id
+         WHERE n.user_id = $1
+         ORDER BY n.created_at DESC, n.id DESC LIMIT 20`,
+        [session.sub]
+      ),
+      pool.query("SELECT COUNT(*)::int AS unread_count FROM market_notifications WHERE user_id = $1 AND read_at IS NULL", [session.sub])
+    ]);
+    res.set("Cache-Control", "no-store");
+    res.json({
+      notifications: items.rows.map(row => ({
+        id: String(row.id), type: row.type, title: row.title, message: row.message,
+        link: row.link, read: Boolean(row.read_at), createdAt: row.created_at,
+        actorName: row.actor_name, actorAvatar: row.actor_avatar
+      })),
+      unreadCount: Number(count.rows[0]?.unread_count || 0)
+    });
+  } catch (error) {
+    console.error("[MARKETPLACE] Notifications lookup failed:", error.message);
+    res.status(500).json({ error: "Could not load notifications." });
+  }
+});
+
+app.post("/api/notifications/read-all", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  try {
+    await ensureMarketNotifications();
+    await pool.query("UPDATE market_notifications SET read_at = now() WHERE user_id = $1 AND read_at IS NULL", [session.sub]);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("[MARKETPLACE] Notifications update failed:", error.message);
+    res.status(500).json({ error: "Could not mark notifications as read." });
+  }
+});
+
+app.post("/api/notifications/:id/read", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  try {
+    await ensureMarketNotifications();
+    await pool.query(
+      "UPDATE market_notifications SET read_at = now() WHERE id = $1 AND user_id = $2 AND read_at IS NULL",
+      [req.params.id, session.sub]
+    );
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("[MARKETPLACE] Notification update failed:", error.message);
+    res.status(500).json({ error: "Could not update this notification." });
+  }
+});
+
 let memberSyncAt = 0;
 let memberSyncPromise = null;
 
@@ -409,6 +472,22 @@ async function ensureProfileAboutMe() {
     updated_at timestamptz NOT NULL DEFAULT now(),
     CHECK (char_length(about_me) <= 500)
   )`);
+}
+
+async function ensureMarketNotifications() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS market_notifications (
+    id bigserial PRIMARY KEY,
+    user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE,
+    actor_user_id bigint REFERENCES game_users(id) ON DELETE SET NULL,
+    type text NOT NULL,
+    title text NOT NULL,
+    message text NOT NULL,
+    link text,
+    read_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  await pool.query("CREATE INDEX IF NOT EXISTS market_notifications_user_created_idx ON market_notifications (user_id, created_at DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS market_notifications_unread_idx ON market_notifications (user_id, created_at DESC) WHERE read_at IS NULL");
 }
 
 app.get("/api/profile", async (req, res) => {
@@ -557,7 +636,7 @@ app.post("/api/profiles/:slug/heart", async (req, res) => {
   if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
   try {
     await ensureProfileHearts();
-    const target = await pool.query("SELECT id FROM game_users WHERE profile_slug = $1", [req.params.slug]);
+    const target = await pool.query("SELECT id, display_name, profile_slug FROM game_users WHERE profile_slug = $1", [req.params.slug]);
     if (!target.rowCount) return res.status(404).json({ error: "Profile not found." });
     if (String(target.rows[0].id) === String(session.sub)) {
       return res.status(400).json({ error: "You cannot heart your own profile." });
@@ -580,6 +659,15 @@ app.post("/api/profiles/:slug/heart", async (req, res) => {
       if (hearted) {
         await client.query(
           "INSERT INTO profile_hearts (profile_user_id, giver_user_id) VALUES ($1, $2)",
+          [profileUserId, session.sub]
+        );
+        await ensureMarketNotifications();
+        await client.query(
+          `INSERT INTO market_notifications (user_id, actor_user_id, type, title, message, link)
+           SELECT target.id, actor.id, 'heart', 'You received a heart',
+                  actor.display_name || ' sent you a heart.', '/' || actor.profile_slug
+           FROM game_users target, game_users actor
+           WHERE target.id = $1 AND actor.id = $2`,
           [profileUserId, session.sub]
         );
       }
@@ -896,6 +984,33 @@ app.post("/api/marketplace/purchase", async (req, res) => {
         "UPDATE market_listings SET status = 'listed', owner_user_id = $2, price_bcash = $3, updated_at = now() WHERE id = $1 AND status = 'listed'",
         [row.listing_id, row.buyer_user_id, row.price_bcash]
       );
+      await ensureMarketNotifications();
+      const notificationDetails = await finalize.query(
+        `SELECT character.display_name AS character_name, character.profile_slug AS character_slug,
+                buyer.display_name AS buyer_name, seller.display_name AS seller_name
+         FROM market_listings listing
+         JOIN game_users character ON character.id = listing.user_id
+         JOIN game_users buyer ON buyer.id = $2
+         JOIN game_users seller ON seller.id = $3
+         WHERE listing.id = $1`,
+        [row.listing_id, row.buyer_user_id, row.seller_user_id]
+      );
+      if (notificationDetails.rowCount) {
+        const detail = notificationDetails.rows[0];
+        const amountText = "₱ " + new Intl.NumberFormat("en-PH").format(Number(row.price_bcash));
+        await finalize.query(
+          `INSERT INTO market_notifications (user_id, actor_user_id, type, title, message, link)
+           VALUES
+             ($1, $2, 'purchase', 'Purchase complete', $3, $5),
+             ($2, $1, 'sale', 'You received bCash', $4, $5)`,
+          [
+            row.buyer_user_id, row.seller_user_id,
+            "You now own " + detail.character_name + ". You bought them from " + detail.seller_name + " for " + amountText + ".",
+            detail.buyer_name + " bought " + detail.character_name + " from you for " + amountText + ". The payment was added to your bCash wallet.",
+            "/" + detail.character_slug
+          ]
+        );
+      }
       await finalize.query(
         `INSERT INTO ownership_history (listing_id, seller_user_id, buyer_user_id, price_bcash)
          VALUES ($1, $2, $3, $4)`,
