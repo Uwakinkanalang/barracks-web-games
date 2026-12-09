@@ -1062,6 +1062,31 @@ app.get("/api/marketplace", async (req, res) => {
     await ensureMarketProfiles();
     await ensureProfileHearts();
     const session = readSession(req);
+    const page = Math.max(1, Math.min(100000, Number.parseInt(req.query.page, 10) || 1));
+    const limit = 20;
+    const search = String(req.query.search || "").trim().slice(0, 100);
+    const sort = ["popular", "new"].includes(String(req.query.sort)) ? String(req.query.sort) : "all";
+    const discordId = session?.discordId ? String(session.discordId) : null;
+    const filterSql = `l.status = 'listed'
+      AND ($1::text IS NULL OR u.discord_id <> $1)
+      AND ($1::text IS NULL OR owner.discord_id <> $1)
+      AND ($2::text = '' OR u.display_name ILIKE '%' || $2 || '%')`;
+    const count = await pool.query(
+      `SELECT COUNT(*)::int AS total
+       FROM market_listings l
+       JOIN game_users u ON u.id = l.user_id
+       JOIN game_users owner ON owner.id = l.owner_user_id
+       WHERE ${filterSql}`,
+      [discordId, search]
+    );
+    const totalCount = Number(count.rows[0]?.total || 0);
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+    const currentPage = Math.min(page, totalPages);
+    const orderBy = sort === "popular"
+      ? "popularity DESC, l.created_at DESC"
+      : sort === "new"
+        ? "l.created_at DESC"
+        : "l.created_at DESC, l.id DESC";
     const q = await pool.query(
       `SELECT l.id, l.user_id AS character_user_id, l.owner_user_id, l.display_name, l.avatar_url, l.price_bcash,
               (SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = u.id) AS popularity,
@@ -1071,18 +1096,20 @@ app.get("/api/marketplace", async (req, res) => {
        FROM market_listings l
        JOIN game_users u ON u.id = l.user_id
        JOIN game_users owner ON owner.id = l.owner_user_id
-       WHERE l.status = 'listed'
-         AND ($1::text IS NULL OR u.discord_id <> $1)
-         AND ($1::text IS NULL OR owner.discord_id <> $1)
-       ORDER BY l.created_at DESC`,
-      [session?.discordId ? String(session.discordId) : null]
+       WHERE ${filterSql}
+       ORDER BY ${orderBy}
+       LIMIT $3 OFFSET $4`,
+      [discordId, search, limit, (currentPage - 1) * limit]
     );
-    res.json({ listings: q.rows.map(({ owner_user_id, owner_discord_id, character_user_id, ...listing }) => ({
-      ...listing,
-      isMine: Boolean(session && String(session.discordId) === String(owner_discord_id)),
-      purchasePending: Boolean(listing.purchase_pending),
-      characterId: String(character_user_id)
-    })) });
+    res.json({
+      listings: q.rows.map(({ owner_user_id, owner_discord_id, character_user_id, ...listing }) => ({
+        ...listing,
+        isMine: Boolean(session && String(session.discordId) === String(owner_discord_id)),
+        purchasePending: Boolean(listing.purchase_pending),
+        characterId: String(character_user_id)
+      })),
+      pagination: { page: currentPage, limit, totalCount, totalPages, hasPrevious: currentPage > 1, hasNext: currentPage < totalPages }
+    });
   } catch (error) {
     console.error("[MARKETPLACE] Could not load marketplace:", error.message);
     res.status(500).json({ error: "Could not load marketplace." });
