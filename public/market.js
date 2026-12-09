@@ -79,7 +79,7 @@
             } else {
               toast("You now own " + (member.display_name || "this friend") + "! The previous owner was paid ₱ " + money(offer) + ".");
             }
-            await Promise.all([loadMarket(), loadWallet(), loadCollection(), loadActivity(), loadProfile()]);
+            await Promise.all([loadMarket(), loadWallet(), loadCollection(), loadProfile()]);
           } catch (error) {
             window.alert(error.message || "Your offer could not be completed.");
           } finally {
@@ -177,37 +177,6 @@
       const count = document.getElementById("ownedCount");
       if (count) count.textContent = String(items.filter(item => !item.isSelf).length);
     } catch { empty(target, "Your collection could not be loaded. Sign in and refresh."); }
-  }
-
-  async function loadActivity() {
-    const section = document.getElementById("activity");
-    if (!section) return;
-    let target = document.getElementById("activityList");
-    if (!target) {
-      target = node("div", "cards"); target.id = "activityList";
-      const placeholder = section.querySelector(".panel");
-      if (placeholder) placeholder.replaceWith(target); else section.append(target);
-    }
-    try {
-      const response = await fetch("/api/activity", { cache: "no-store" });
-      if (response.status === 401) { empty(target, "Sign in to view your market activity."); return; }
-      if (!response.ok) throw new Error("activity");
-      const data = await response.json();
-      target.replaceChildren();
-      const items = Array.isArray(data.activity) ? data.activity : [];
-      if (!items.length) { empty(target, "No marketplace activity yet."); return; }
-      for (const item of items) {
-        const card = node("article", "member");
-        const body = node("div", "memberbody");
-        body.append(
-          node("h3", "", (item.direction === "purchase" ? "Acquired " : "Sold ") + item.characterName),
-          node("div", "meta", new Date(item.createdAt).toLocaleString()),
-          node("div", "price", "₱ " + money(item.amount)),
-          node("span", "status", String(item.status).toUpperCase())
-        );
-        card.append(body); target.append(card);
-      }
-    } catch { empty(target, "Activity could not be loaded."); }
   }
 
   async function loadRankings() {
@@ -778,7 +747,7 @@
   window.setInterval(loadNotifications, 60000);
 
   const pathSlug = decodeURIComponent(window.location.pathname.split("/").filter(Boolean).join("/"));
-  const mainRoutes = ["marketplace", "friends", "activity", "profile", "rankings", "friends-market"];
+  const mainRoutes = ["marketplace", "friends", "profile", "rankings", "friends-market"];
   const isPublicProfile = Boolean(pathSlug && !mainRoutes.includes(pathSlug) && !pathSlug.includes("/"));
   if (isPublicProfile) {
     loadPublicProfile(pathSlug);
@@ -787,10 +756,8 @@
     loadProfile();
     loadWallet();
     loadCollection();
-    loadActivity();
     loadRankings();
     document.querySelectorAll('[data-tab="collection"]').forEach(button => button.addEventListener("click", loadCollection));
-    document.querySelectorAll('[data-tab="activity"]').forEach(button => button.addEventListener("click", loadActivity));
     document.querySelectorAll('[data-tab="profile"]').forEach(button => button.addEventListener("click", loadProfile));
     document.querySelectorAll('[data-tab="rankings"]').forEach(button => button.addEventListener("click", loadRankings));
   }
