@@ -607,6 +607,7 @@ app.get("/api/marketplace", async (req, res) => {
        JOIN game_users owner ON owner.id = l.owner_user_id
        WHERE l.status = 'listed'
          AND ($1::text IS NULL OR u.discord_id <> $1)
+         AND ($1::text IS NULL OR owner.discord_id <> $1)
        ORDER BY l.created_at DESC`,
       [session?.discordId ? String(session.discordId) : null]
     );
