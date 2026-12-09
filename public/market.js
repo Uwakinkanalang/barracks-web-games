@@ -362,7 +362,7 @@
       musicForm.append(node("p", "profile-sub", "Add a Spotify link or a direct HTTPS audio-file URL (.mp3, .m4a, .aac, .ogg, .opus, .wav, or .flac). Direct audio files appear in a compact audio player."));
       const musicInput = node("input");
       musicInput.type = "url"; musicInput.className = "about-input";
-      musicInput.placeholder = "Paste a YouTube or Spotify link…";
+      musicInput.placeholder = "Paste a Spotify or direct audio-file URL…";
       musicInput.value = profile.music?.sourceUrl || ""; musicInput.maxLength = 500;
       musicForm.append(musicInput);
       const musicActions = node("div", "about-editor-actions"); musicActions.style.marginTop = "10px";
@@ -370,7 +370,7 @@
       const musicRemove = node("button", "about-cancel", "Remove"); musicRemove.type = "button";
       const musicSave = node("button", "about-save", "Save Music"); musicSave.type = "button";
       musicActions.append(musicCancel, musicRemove, musicSave); musicForm.append(musicActions);
-      const musicHint = node("small", "profile-sub", profile.music ? "Current source: " + (profile.music.provider === "spotify" ? "Spotify" : "YouTube") : "No profile music selected.");
+      const musicHint = node("small", "profile-sub", profile.music ? "Current source: " + (profile.music.provider === "spotify" ? "Spotify" : profile.music.provider === "audio" ? "Direct audio file" : "YouTube") : "No profile music selected.");
       musicForm.append(musicHint);
       editMusic.addEventListener("click", () => {
         musicInput.value = profile.music?.sourceUrl || "";
