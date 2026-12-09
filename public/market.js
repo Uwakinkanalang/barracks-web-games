@@ -409,10 +409,16 @@
           } else {
             for (const comment of comments) {
               const card = node("article", "profile-comment");
-              card.append(avatarFor(comment.authorAvatar, comment.authorName));
+              const authorLink = node("a", "comment-author-link");
+              authorLink.href = comment.authorUrl || "#";
+              authorLink.setAttribute("aria-label", "View " + comment.authorName + "'s profile");
+              authorLink.append(avatarFor(comment.authorAvatar, comment.authorName));
+              card.append(authorLink);
               const content = node("div", "comment-content");
               const head = node("div", "comment-head");
-              head.append(node("strong", "", comment.authorName));
+              const authorNameLink = node("a", "comment-author-name", comment.authorName);
+              authorNameLink.href = comment.authorUrl || "#";
+              head.append(authorNameLink);
               head.append(node("small", "", new Date(comment.createdAt).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })));
               content.append(head, node("div", "comment-message", comment.message));
               card.append(content);
@@ -611,10 +617,15 @@
         }
         for (const comment of commentData.comments) {
           const card = node("article", "profile-comment");
-          card.append(avatarFor(comment.authorAvatar, comment.authorName));
+          const authorLink = node("a", "comment-author-link");
+          authorLink.href = comment.authorUrl || "#";
+          authorLink.setAttribute("aria-label", "View " + comment.authorName + "'s profile");
+          authorLink.append(avatarFor(comment.authorAvatar, comment.authorName));
+          card.append(authorLink);
           const content = node("div", "comment-content");
           const head = node("div", "comment-head");
-          const author = node("strong", "", comment.authorName);
+          const author = node("a", "comment-author-name", comment.authorName);
+          author.href = comment.authorUrl || "#";
           const date = node("small", "", new Date(comment.createdAt).toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }));
           head.append(author, date);
           if (comment.canDelete) {
