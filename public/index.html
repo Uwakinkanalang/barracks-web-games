@@ -135,6 +135,10 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 .comment-author-link{display:inline-flex;flex:0 0 auto;border-radius:50%;text-decoration:none}.comment-author-link img{cursor:pointer}.comment-author-name{color:inherit;font-weight:700;text-decoration:none}.comment-author-name:hover{text-decoration:underline;color:#b5f58b}
 
 .notification-wrap[hidden],.notification-panel[hidden],.notification-count[hidden]{display:none!important}.notification-wrap{position:relative;display:flex;align-items:center}.notification-btn{position:relative;width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:#172119;color:var(--text);font-size:20px;cursor:pointer}.notification-count{position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border-radius:99px;background:#e35e55;color:#fff;font-size:9px;font-weight:950;border:2px solid #111a13}.notification-panel{position:absolute;z-index:50;right:0;top:47px;width:min(350px,calc(100vw - 28px));max-height:420px;overflow:hidden;background:#152019;border:1px solid var(--line);border-radius:15px;box-shadow:0 18px 45px #0009}.notification-head{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border-bottom:1px solid var(--line)}.notification-head strong{font-size:13px}.notification-head button{border:0;background:transparent;color:var(--green);font-size:10px;font-weight:850;cursor:pointer}.notification-list{max-height:360px;overflow:auto}.notification-item{display:block;padding:12px 14px;border-bottom:1px solid #26352a;color:var(--text);text-decoration:none}.notification-item:hover{background:#1c2a20}.notification-item.unread{background:#1d2b20}.notification-item strong{display:block;font-size:11px;margin-bottom:4px}.notification-item p{font-size:11px;line-height:1.45;color:var(--muted);margin:0}.notification-item small{display:block;color:#82917f;font-size:9px;margin-top:6px}.notification-empty{padding:22px 14px;text-align:center;color:var(--muted);font-size:11px}@media(max-width:580px){.notification-btn{width:34px;height:34px}.notification-panel{right:-88px}}
+
+.profile-background-preview{min-height:112px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#243528,#101810);background-size:cover;background-position:center;display:grid;place-items:center;padding:12px;color:var(--muted);font-size:11px;text-align:center;overflow:hidden}
+.profile-background-editor .about-editor-actions{flex-wrap:wrap}
+.public-profile-hero[style*="background-image"]{background-repeat:no-repeat}
 </style>
 <meta name="robots" content="index,follow"></head>
 <body>
@@ -243,7 +247,7 @@ authBtn.addEventListener("click",async()=>{
 });
 refreshAuth();
 </script>
-<script src="/market.js?v=profile-music-autoplay-20261210"></script>
+<script src="/market.js?v=profile-background-20261210"></script>
 <script>
 (async function loadRankingsFallback() {
   const groups = [
