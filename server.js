@@ -552,6 +552,36 @@ app.post("/api/marketplace/purchase", async (req, res) => {
   }
 });
 
+app.get("/api/activity", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  try {
+    const q = await pool.query(
+      \`SELECT p.id, p.status, p.price_bcash, p.platform_fee_bcash, p.created_at,
+              character.display_name AS character_name,
+              CASE WHEN p.buyer_user_id = $1 THEN 'purchase' ELSE 'sale' END AS direction
+       FROM market_purchases p
+       JOIN market_listings l ON l.id = p.listing_id
+       JOIN game_users character ON character.id = l.user_id
+       WHERE p.buyer_user_id = $1 OR p.seller_user_id = $1
+       ORDER BY p.created_at DESC LIMIT 50\`,
+      [session.sub]
+    );
+    res.json({ activity: q.rows.map(row => ({
+      id: String(row.id),
+      status: row.status,
+      amount: Number(row.price_bcash),
+      fee: Number(row.platform_fee_bcash || 0),
+      characterName: row.character_name,
+      direction: row.direction,
+      createdAt: row.created_at
+    }))});
+  } catch (error) {
+    console.error("[MARKETPLACE] Activity lookup failed:", error.message);
+    res.status(500).json({ error: "Could not load your activity." });
+  }
+});
+
 app.get("/api/marketplace", async (req, res) => {
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
