@@ -312,6 +312,39 @@
           }
         }
       }
+
+      const commentsPanel = document.getElementById("profileCommentsPanel");
+      const commentsList = document.getElementById("profileCommentsList");
+      if (commentsPanel && commentsList) {
+        commentsPanel.hidden = false;
+        commentsList.replaceChildren(node("div", "profile-loading", "Loading profile comments…"));
+        try {
+          const response = await fetch("/api/profiles/" + encodeURIComponent(profile.profileSlug) + "/comments", { cache: "no-store" });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Comments unavailable.");
+          commentsList.replaceChildren();
+          const comments = Array.isArray(data.comments) ? data.comments : [];
+          const count = document.getElementById("profileCommentsCount");
+          if (count) count.textContent = String(comments.length);
+          if (!comments.length) {
+            commentsList.append(node("div", "empty", "No one has commented on your profile yet."));
+          } else {
+            for (const comment of comments) {
+              const card = node("article", "profile-comment");
+              card.append(avatarFor(comment.authorAvatar, comment.authorName));
+              const content = node("div", "comment-content");
+              const head = node("div", "comment-head");
+              head.append(node("strong", "", comment.authorName));
+              head.append(node("small", "", new Date(comment.createdAt).toLocaleString()));
+              content.append(head, node("div", "comment-message", comment.message));
+              card.append(content);
+              commentsList.append(card);
+            }
+          }
+        } catch (error) {
+          commentsList.replaceChildren(node("div", "empty", error.message || "Could not load profile comments."));
+        }
+      }
     } catch {
       panel.replaceChildren(node("p", "profile-loading", "Your profile could not be loaded. Please refresh the page."));
       if (ownerPanel) empty(ownerPanel, "Owner information could not be loaded.");
