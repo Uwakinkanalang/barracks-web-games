@@ -353,19 +353,36 @@
       const musicEditor = node("section", "about-editor profile-music-editor");
       const musicHead = node("div", "about-editor-head");
       musicHead.append(node("strong", "", "Profile Music"));
+      const editMusic = node("button", "about-edit", "Edit");
+      editMusic.type = "button";
+      musicHead.append(editMusic);
       musicEditor.append(musicHead);
-      musicEditor.append(node("p", "profile-sub", "Add one YouTube video or Spotify track, album, or playlist. Visitors’ browsers will attempt automatic playback where supported."));
+      const musicForm = node("div");
+      musicForm.hidden = true;
+      musicForm.append(node("p", "profile-sub", "Add one YouTube video or Spotify track, album, or playlist. Visitors’ browsers will attempt automatic playback where supported."));
       const musicInput = node("input");
       musicInput.type = "url"; musicInput.className = "about-input";
       musicInput.placeholder = "Paste a YouTube or Spotify link…";
       musicInput.value = profile.music?.sourceUrl || ""; musicInput.maxLength = 500;
-      musicEditor.append(musicInput);
+      musicForm.append(musicInput);
       const musicActions = node("div", "about-editor-actions"); musicActions.style.marginTop = "10px";
+      const musicCancel = node("button", "about-cancel", "Cancel"); musicCancel.type = "button";
       const musicRemove = node("button", "about-cancel", "Remove"); musicRemove.type = "button";
       const musicSave = node("button", "about-save", "Save Music"); musicSave.type = "button";
-      musicActions.append(musicRemove, musicSave); musicEditor.append(musicActions);
+      musicActions.append(musicCancel, musicRemove, musicSave); musicForm.append(musicActions);
       const musicHint = node("small", "profile-sub", profile.music ? "Current source: " + (profile.music.provider === "spotify" ? "Spotify" : "YouTube") : "No profile music selected.");
-      musicEditor.append(musicHint);
+      musicForm.append(musicHint);
+      editMusic.addEventListener("click", () => {
+        musicInput.value = profile.music?.sourceUrl || "";
+        musicForm.hidden = false;
+        editMusic.hidden = true;
+        musicInput.focus();
+      });
+      musicCancel.addEventListener("click", () => {
+        musicForm.hidden = true;
+        editMusic.hidden = false;
+        musicInput.value = profile.music?.sourceUrl || "";
+      });
       async function saveProfileMusic(url) {
         musicSave.disabled = true; musicRemove.disabled = true; musicSave.textContent = "Saving…";
         try {
@@ -374,12 +391,15 @@
           if (!response.ok) throw new Error(result.error || "Could not save profile music.");
           profile.music = result.music; musicInput.value = result.music?.sourceUrl || "";
           musicHint.textContent = result.music ? "Current source: " + (result.music.provider === "spotify" ? "Spotify" : "YouTube") : "No profile music selected.";
+          musicForm.hidden = true;
+          editMusic.hidden = false;
           toast(result.message || "Profile music updated.");
         } catch (error) { window.alert(error.message || "Could not save profile music."); }
         finally { musicSave.disabled = false; musicRemove.disabled = false; musicSave.textContent = "Save Music"; }
       }
       musicSave.addEventListener("click", () => saveProfileMusic(musicInput.value.trim()));
       musicRemove.addEventListener("click", () => saveProfileMusic(""));
+      musicEditor.append(musicForm);
       panel.append(musicEditor);
 
       if (ownerPanel) {
