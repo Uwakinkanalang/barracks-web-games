@@ -284,7 +284,6 @@
           ownerLink.append(avatarFor(owner.avatarUrl, owner.displayName));
           const info = node("div");
           info.append(node("strong", "", owner.isSelf ? "You" : owner.displayName));
-          info.append(node("small", "", owner.isSelf ? "You currently own your profile · View profile" : "Currently owns your profile · View profile"));
           ownerLink.append(info);
           person.append(ownerLink);
         } else {
