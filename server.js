@@ -288,7 +288,7 @@ app.post("/api/listings", async (req, res) => {
     }
     const existing = await client.query(
       "SELECT id FROM market_listings WHERE user_id = $1 AND status = 'listed' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
-      [session.sub]
+      [characterId]
     );
     let listing;
     if (existing.rowCount) {
@@ -327,7 +327,7 @@ app.delete("/api/listings/me", async (req, res) => {
   try {
     const result = await pool.query(
       `UPDATE market_listings l SET status = 'withdrawn', updated_at = now()
-       WHERE l.user_id = $1 AND l.status = 'listed'
+       WHERE l.owner_user_id = $1 AND l.status = 'listed'
          AND NOT EXISTS (
            SELECT 1 FROM market_purchases p
            WHERE p.listing_id = l.id AND p.status = 'pending'
@@ -336,7 +336,7 @@ app.delete("/api/listings/me", async (req, res) => {
     );
     if (!result.rowCount) {
       const pending = await pool.query(
-        "SELECT 1 FROM market_listings l JOIN market_purchases p ON p.listing_id = l.id WHERE l.user_id = $1 AND l.status = 'listed' AND p.status = 'pending' LIMIT 1",
+        "SELECT 1 FROM market_listings l JOIN market_purchases p ON p.listing_id = l.id WHERE l.owner_user_id = $1 AND l.status = 'listed' AND p.status = 'pending' LIMIT 1",
         [session.sub]
       );
       if (pending.rowCount) return res.status(409).json({ error: "Your listing is currently being purchased and cannot be withdrawn." });
@@ -543,7 +543,7 @@ app.post("/api/marketplace/purchase", async (req, res) => {
         [row.idempotency_key, Number(transfer.body.platformFee || 0)]
       );
       await finalize.query(
-        "INSERT INTO market_treasury_ledger (amount, transaction_type, reference_id, idempotency_key, metadata) VALUES ($1, 'marketplace_fee', $2, $3, $4::jsonb) ON CONFLICT (idempotency_key) DO NOTHING",
+        "INSERT INTO market_treasury_ledger (amount, transaction_type, reference_id, idempotency_key, metadata) SELECT $1, 'marketplace_fee', $2, $3, $4::jsonb WHERE $1 > 0 ON CONFLICT (idempotency_key) DO NOTHING",
         [Number(transfer.body.platformFee || 0), String(row.listing_id), row.idempotency_key + ":fee", JSON.stringify({ buyerUserId: row.buyer_user_id, sellerUserId: row.seller_user_id })]
       );
     }
