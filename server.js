@@ -256,13 +256,13 @@ app.post("/api/listings", async (req, res) => {
         return res.status(409).json({ error: "Your listing is currently being purchased and cannot be changed." });
       }
       listing = await client.query(
-        "UPDATE market_listings SET display_name = $1, avatar_url = $2, price_bcash = $3, updated_at = now() WHERE id = $4 RETURNING id, price_bcash, status",
-        [user.rows[0].display_name, user.rows[0].avatar_url, price, existing.rows[0].id]
+        "UPDATE market_listings SET owner_user_id = $4, display_name = $1, avatar_url = $2, price_bcash = $3, updated_at = now() WHERE id = $5 RETURNING id, price_bcash, status",
+        [user.rows[0].display_name, user.rows[0].avatar_url, price, session.sub, existing.rows[0].id]
       );
     } else {
       listing = await client.query(
-        "INSERT INTO market_listings (user_id, display_name, avatar_url, price_bcash) VALUES ($1, $2, $3, $4) RETURNING id, price_bcash, status",
-        [session.sub, user.rows[0].display_name, user.rows[0].avatar_url, price]
+        "INSERT INTO market_listings (user_id, owner_user_id, display_name, avatar_url, price_bcash) VALUES ($1, $2, $3, $4, $5) RETURNING id, price_bcash, status",
+        [session.sub, session.sub, user.rows[0].display_name, user.rows[0].avatar_url, price]
       );
     }
     await client.query("COMMIT");
