@@ -14,5 +14,5 @@ app.get("/health",async(_req,res)=>{let database="not_configured";if(pool){try{a
 app.get("/api/status",(_req,res)=>res.json({game:"Barracks Friends Market",version:"0.1.0",databaseConfigured:Boolean(pool),discordLoginConfigured:Boolean(process.env.DISCORD_CLIENT_ID&&process.env.DISCORD_CLIENT_SECRET&&process.env.DISCORD_REDIRECT_URI)}));
 app.get("/api/marketplace",async(_req,res)=>{if(!pool)return res.status(503).json({error:"Database is not configured yet."});try{const q=await pool.query("SELECT id,display_name,avatar_url,price_bcash,popularity,created_at FROM market_listings WHERE status = $1 ORDER BY created_at DESC LIMIT 50",["listed"]);res.json({listings:q.rows});}catch{res.status(500).json({error:"Could not load marketplace."});}});
 app.get("/friends-market",(_req,res)=>res.sendFile(path.join(root,"public","index.html")));
-app.get("*",(_req,res)=>res.sendFile(path.join(root,"public","index.html")));
+app.use((_req,res)=>res.sendFile(path.join(root,"public","index.html")));
 app.listen(PORT,"0.0.0.0",()=>console.log("Friends Market listening on "+PORT));
