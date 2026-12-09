@@ -468,14 +468,14 @@ async function ensureProfileHearts() {
 
 
 async function ensureProfileMusic() {
-  await pool.query(`CREATE TABLE IF NOT EXISTS profile_music (
+  await pool.query(\`CREATE TABLE IF NOT EXISTS profile_music (
     user_id bigint PRIMARY KEY REFERENCES game_users(id) ON DELETE CASCADE,
     provider text NOT NULL CHECK (provider IN ('youtube', 'spotify', 'audio')),
     source_url text NOT NULL,
     embed_url text NOT NULL,
     updated_at timestamptz NOT NULL DEFAULT now()
-  )`);
-  await pool.query(`DO $
+  )\`);
+  await pool.query(\`DO $profile_music_migration$
     BEGIN
       IF NOT EXISTS (
         SELECT 1 FROM pg_constraint
@@ -488,21 +488,21 @@ async function ensureProfileMusic() {
           CHECK (provider IN ('youtube', 'spotify', 'audio'));
       END IF;
     END
-  $`);
+  $profile_music_migration$\`);
 }
 function parseProfileMusicUrl(value) {
   if (typeof value !== "string" || value.length > 500) return null;
   let parsed;
   try { parsed = new URL(value.trim()); } catch { return null; }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
-  const host = parsed.hostname.toLowerCase().replace(/^www\\./, "");
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
   if (host === "open.spotify.com") {
-    const match = parsed.pathname.match(/^\\/(?:intl-[a-z]{2}\\/)?(track|album|playlist)\\/([A-Za-z0-9]{22})\\/?$/i);
+    const match = parsed.pathname.match(/^\/(?:intl-[a-z]{2}\/)?(track|album|playlist)\/([A-Za-z0-9]{22})\/?$/i);
     if (!match) return null;
     const kind = match[1].toLowerCase(), id = match[2];
     return { provider: "spotify", sourceUrl: "https://open.spotify.com/" + kind + "/" + id, embedUrl: "https://open.spotify.com/embed/" + kind + "/" + id + "?utm_source=generator" };
   }
-  const extension = parsed.pathname.toLowerCase().match(/\\.(mp3|m4a|aac|ogg|opus|wav|flac)$/);
+  const extension = parsed.pathname.toLowerCase().match(/\.(mp3|m4a|aac|ogg|opus|wav|flac)$/);
   if (extension) return { provider: "audio", sourceUrl: parsed.toString(), embedUrl: "" };
   return null;
 }
