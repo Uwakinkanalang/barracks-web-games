@@ -275,11 +275,11 @@
       panel.append(main, value);
 
       const share = node("div", "profile-share");
-      share.append(node("strong", "", "Your public profile link"));
       const shareRow = node("div", "profile-share-row");
       const linkInput = node("input");
       linkInput.value = window.location.origin + "/" + profile.profileSlug;
       linkInput.readOnly = true;
+      linkInput.setAttribute("aria-label", "Your Discord username profile URL");
       const copyLink = node("button", "", "Copy link");
       copyLink.type = "button";
       copyLink.addEventListener("click", async () => {
@@ -287,34 +287,7 @@
         catch { linkInput.select(); toast("Select and copy your profile link."); }
       });
       shareRow.append(linkInput, copyLink);
-      share.append(shareRow, node("small", "", "Choose a unique URL handle for your profile."));
-      const slugForm = node("form", "profile-share-row");
-      const slugInput = node("input");
-      slugInput.value = profile.profileSlug || "";
-      slugInput.placeholder = "yourname";
-      slugInput.maxLength = 24;
-      slugInput.pattern = "[a-z0-9][a-z0-9-]{1,22}[a-z0-9]";
-      slugInput.required = true;
-      const saveSlug = node("button", "", "Save URL");
-      saveSlug.type = "submit";
-      slugForm.append(slugInput, saveSlug);
-      slugForm.addEventListener("submit", async event => {
-        event.preventDefault();
-        saveSlug.disabled = true;
-        try {
-          const response = await fetch("/api/profile/slug", {
-            method: "PUT", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ slug: slugInput.value })
-          });
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.error || "Could not update profile URL.");
-          linkInput.value = window.location.origin + data.profileUrl;
-          slugInput.value = data.profileSlug;
-          toast("Your profile URL has been updated.");
-        } catch (error) { window.alert(error.message); }
-        finally { saveSlug.disabled = false; }
-      });
-      share.append(slugForm);
+      share.append(shareRow);
       panel.append(share);
 
       if (ownerPanel) {
