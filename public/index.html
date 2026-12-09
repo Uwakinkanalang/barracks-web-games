@@ -140,7 +140,7 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 <body>
 <header><div class="wrap nav">
  <div class="brand"><div class="brandmark">♟</div><div>BARRACKS <small>FRIENDS MARKET</small></div></div>
- <nav class="navlinks"><button class="active" data-tab="market" data-route="/marketplace">Marketplace</button><button data-tab="collection" data-route="/friends">My Friends</button><button data-tab="activity" data-route="/activity">Activity</button><button data-tab="profile" data-route="/profile">My Profile</button><button data-tab="rankings" data-route="/rankings">Rankings</button></nav>
+ <nav class="navlinks"><button class="active" data-tab="market" data-route="/marketplace">Marketplace</button><button data-tab="collection" data-route="/friends">My Friends</button><button data-tab="profile" data-route="/profile">My Profile</button><button data-tab="rankings" data-route="/rankings">Rankings</button></nav>
  <div class="header-actions" style="display:flex;align-items:center;gap:8px"><section class="join-required" id="joinBarracksNotice" aria-live="polite"><a href="https://discord.gg/BsRBy4zgUe" target="_blank" rel="noopener noreferrer">Join Barracks Discord ↗</a></section><div class="wallet" id="walletDisplay" hidden><span id="walletPrefix">₱</span><span id="walletAmount">Loading…</span></div><div class="notification-wrap" id="notificationWrap" hidden><button class="notification-btn" id="notificationBtn" type="button" aria-label="Notifications" aria-expanded="false"><span aria-hidden="true">🔔</span><span class="notification-count" id="notificationCount" hidden>0</span></button><div class="notification-panel" id="notificationPanel" hidden><div class="notification-head"><strong>Notifications</strong><button type="button" id="markNotificationsRead">Mark all as read</button></div><div id="notificationList" class="notification-list"><div class="notification-empty">Loading notifications…</div></div></div></div><button class="buy" id="authBtn" style="padding:10px 14px">Login with Discord</button><button class="iconbtn mobile" id="menuBtn">☰</button></div>
 </div></header>
 <main class="wrap">
@@ -194,19 +194,13 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
    </div>
   </div>
  </section>
-
-
- <section id="activity" class="section">
-  <div class="toolbar"><div><div class="eyebrow">Your recent moves</div><h2>Activity</h2><p>Your purchases, sales and ownership changes.</p></div></div>
-  <div class="panel" style="color:var(--muted);font-size:13px">No activity yet. Your verified game history will appear here after account connection.</div>
- </section>
 </main>
 <footer class="wrap footer"><span>© Barracks Friends Market · Community game</span><span>Automatic ownership · Higher offers · bCash economy</span></footer>
 <div class="toast" id="toast"></div>
 <script>
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
-const routeTabs={"/marketplace":"market","/friends":"collection","/activity":"activity","/profile":"profile","/rankings":"rankings"};
-const tabRoutes={market:"/marketplace",collection:"/friends",activity:"/activity",profile:"/profile",rankings:"/rankings"};
+const routeTabs={"/marketplace":"market","/friends":"collection","/profile":"profile","/rankings":"rankings"};
+const tabRoutes={market:"/marketplace",collection:"/friends",profile:"/profile",rankings:"/rankings"};
 function setMarketplaceIntro(tab){const intro=document.getElementById("marketplaceIntro");if(intro)intro.hidden=tab!=="market";}
 function activateTab(tab,updateHistory=false){
  if(!tabRoutes[tab])tab="market";
@@ -249,7 +243,7 @@ authBtn.addEventListener("click",async()=>{
 });
 refreshAuth();
 </script>
-<script src="/market.js?v=market-notifications-20261210"></script>
+<script src="/market.js?v=remove-activity-20261210"></script>
 <script>
 (async function loadRankingsFallback() {
   const groups = [
