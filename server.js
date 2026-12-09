@@ -311,6 +311,60 @@ function sameOrigin(req) {
 }
 
 
+let memberSyncAt = 0;
+let memberSyncPromise = null;
+
+async function syncBarracksMemberProfiles() {
+  if (memberSyncPromise) return memberSyncPromise;
+  if (Date.now() - memberSyncAt < 15 * 60 * 1000) return { skipped: true };
+  memberSyncPromise = (async () => {
+    let after = '';
+    let imported = 0;
+    let pages = 0;
+    do {
+      const pathname = '/internal/marketplace/members' + (after ? '?after=' + encodeURIComponent(after) : '');
+      const { response, body } = await botMarketplaceRequest(pathname);
+      if (!response.ok) throw new Error(body.error || 'Barracks member directory is unavailable.');
+      const members = Array.isArray(body.members) ? body.members : [];
+      if (members.length) {
+        await pool.query(
+          `INSERT INTO game_users (discord_id, display_name, avatar_url, discord_username, profile_slug)
+           SELECT x.discord_id, x.display_name, x.avatar_url, x.discord_username,
+                  CASE WHEN EXISTS (
+                    SELECT 1 FROM game_users existing
+                    WHERE existing.profile_slug = x.discord_username
+                      AND existing.discord_id <> x.discord_id
+                  ) THEN x.discord_username || '-' || right(x.discord_id, 4)
+                  ELSE x.discord_username END
+           FROM jsonb_to_recordset($1::jsonb) AS x(
+             discord_id text, display_name text, avatar_url text, discord_username text
+           )
+           ON CONFLICT (discord_id) DO UPDATE SET
+             display_name = EXCLUDED.display_name,
+             avatar_url = EXCLUDED.avatar_url,
+             discord_username = EXCLUDED.discord_username,
+             updated_at = now()`,
+          [JSON.stringify(members.map(member => ({
+            discord_id: String(member.discordId),
+            display_name: String(member.displayName || member.username || 'Barracks Member').slice(0, 80),
+            avatar_url: member.avatarUrl || null,
+            discord_username: String(member.username || 'member').toLowerCase()
+          })))]
+        );
+        imported += members.length;
+      }
+      pages += 1;
+      after = body.nextAfter || '';
+      if (pages >= 100) throw new Error('Barracks member sync reached the safety page limit.');
+    } while (after);
+    await ensureMarketProfiles();
+    memberSyncAt = Date.now();
+    console.log('[MARKETPLACE] Barracks member sync completed:', imported, 'members across', pages, 'pages.');
+    return { imported, pages };
+  })().finally(() => { memberSyncPromise = null; });
+  return memberSyncPromise;
+}
+
 async function ensureMarketProfiles() {
   await pool.query("WITH latest AS (SELECT DISTINCT ON (user_id) id, user_id, status FROM market_listings ORDER BY user_id, created_at DESC, id DESC) UPDATE market_listings l SET status = 'listed', updated_at = now() FROM latest x WHERE l.id = x.id AND l.status <> 'listed'");
   await pool.query("INSERT INTO market_listings (user_id, owner_user_id, display_name, avatar_url, price_bcash, status) SELECT u.id, u.id, u.display_name, u.avatar_url, 10000, 'listed' FROM game_users u WHERE NOT EXISTS (SELECT 1 FROM market_listings l WHERE l.user_id = u.id)");
@@ -976,6 +1030,11 @@ app.get("/api/rankings", async (_req, res) => {
 });
 
 app.get("/api/marketplace", async (req, res) => {
+  try {
+    await syncBarracksMemberProfiles();
+  } catch (error) {
+    console.error("[MARKETPLACE] Barracks member sync unavailable:", error.message);
+  }
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
     await ensureMarketProfiles();
