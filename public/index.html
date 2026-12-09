@@ -56,6 +56,18 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 #profile .profile-loading{color:var(--muted);font-size:12px;padding:10px}
 @media(max-width:760px){#profile .profile-layout{grid-template-columns:1fr}#profile .profile-hero{padding:20px}#profile .profile-main .portrait{width:76px;height:76px;flex-basis:76px}#profile .profile-name{font-size:22px}}
 @media(max-width:480px){#profile .profile-main{align-items:flex-start;gap:13px}#profile .profile-main .portrait{width:66px;height:66px;flex-basis:66px;border-radius:19px}#profile .profile-name{font-size:19px}#profile .profile-value{padding:13px}#profile .profile-value strong{font-size:20px}#profile .profile-owned-panel{padding:15px}}
+
+.about-editor{display:grid;gap:9px;margin-top:15px;padding:16px;background:linear-gradient(145deg,#1a281d,#111912);border:1px solid var(--line);border-radius:16px}
+.about-editor-head{font-size:15px;font-weight:900;color:var(--text)}
+.about-editor .profile-sub{margin:0;font-size:11px}
+.about-input{width:100%;min-height:112px;resize:vertical;background:#0d140f;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit;font-size:12px;line-height:1.55}
+.about-editor-footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.about-count{color:var(--muted);font-size:10px}
+.about-save{background:var(--green);color:#172014;border:0;border-radius:9px;padding:10px 15px;font-weight:900;font-size:11px;cursor:pointer}
+.about-save:disabled{opacity:.6;cursor:wait}
+.public-about-panel{margin-top:15px}
+.public-about-text{margin:0;color:var(--text);font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:650px){.about-editor{padding:13px}.about-input{font-size:16px;min-height:120px}.about-save{min-height:42px}}
 </style>
 <meta name="robots" content="index,follow"></head>
 <body>
@@ -169,7 +181,7 @@ authBtn.addEventListener("click",async()=>{
 });
 refreshAuth();
 </script>
-<script src="/market.js?v=rankings-retry-20261210"></script>
+<script src="/market.js?v=about-me-20261210"></script>
 <script>
 (async function loadRankingsFallback() {
   const groups = [
