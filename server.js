@@ -517,6 +517,10 @@ app.get("/api/marketplace", async (req, res) => {
        FROM market_listings l
        JOIN game_users u ON u.id = l.user_id
        WHERE l.status = 'listed'
+         AND NOT EXISTS (
+           SELECT 1 FROM market_purchases p
+           WHERE p.listing_id = l.id AND p.status = 'pending'
+         )
        ORDER BY l.created_at DESC LIMIT 50`
     );
     const session = readSession(req);
