@@ -10,6 +10,7 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 app.disable("x-powered-by");
 app.use(express.json({ limit: "32kb" }));
 app.use(express.static(path.join(root, "public")));
+app.use("/api", (_req, res, next) => { res.set("Cache-Control", "no-store, no-cache, must-revalidate, private"); next(); });
 
 const pool = process.env.DATABASE_URL
   ? new pg.Pool({
@@ -356,10 +357,12 @@ app.post("/api/marketplace/purchase", async (req, res) => {
       return res.status(404).json({ error: "Your game profile was not found." });
     }
     const listingResult = await client.query(
-      `SELECT l.id, l.user_id AS seller_user_id, l.price_bcash,
+      `SELECT l.id, l.user_id AS character_user_id, l.owner_user_id AS seller_user_id,
+              l.price_bcash, character.discord_id AS character_discord_id,
               seller.discord_id AS seller_discord_id
        FROM market_listings l
-       JOIN game_users seller ON seller.id = l.user_id
+       JOIN game_users character ON character.id = l.user_id
+       JOIN game_users seller ON seller.id = l.owner_user_id
        WHERE l.id = $1 AND l.status = 'listed'
        FOR UPDATE OF l`,
       [listingId]
@@ -369,7 +372,7 @@ app.post("/api/marketplace/purchase", async (req, res) => {
       return res.status(404).json({ error: "This member is no longer available for purchase." });
     }
     const listing = listingResult.rows[0];
-    if (String(listing.seller_discord_id) === String(session.discordId)) {
+    if (String(listing.character_discord_id) === String(session.discordId)) {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "You cannot buy your own listing." });
     }
@@ -454,8 +457,8 @@ app.post("/api/marketplace/purchase", async (req, res) => {
     if (current.rows[0].status !== "completed") {
       const row = current.rows[0];
       await finalize.query(
-        "UPDATE market_listings SET status = 'sold', updated_at = now() WHERE id = $1 AND status = 'listed'",
-        [row.listing_id]
+        "UPDATE market_listings SET status = 'sold', owner_user_id = $2, updated_at = now() WHERE id = $1 AND status = 'listed'",
+        [row.listing_id, row.buyer_user_id]
       );
       await finalize.query(
         `INSERT INTO ownership_history (listing_id, seller_user_id, buyer_user_id, price_bcash)
@@ -515,9 +518,11 @@ app.get("/api/marketplace", async (req, res) => {
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
     const q = await pool.query(
-      `SELECT l.id, l.user_id AS owner_user_id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at
+      `SELECT l.id, l.user_id AS character_user_id, l.owner_user_id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at,
+              owner.display_name AS owner_name
        FROM market_listings l
        JOIN game_users u ON u.id = l.user_id
+       JOIN game_users owner ON owner.id = l.owner_user_id
        WHERE l.status = 'listed'
          AND NOT EXISTS (
            SELECT 1 FROM market_purchases p
@@ -526,7 +531,7 @@ app.get("/api/marketplace", async (req, res) => {
        ORDER BY l.created_at DESC LIMIT 50`
     );
     const session = readSession(req);
-    res.json({ listings: q.rows.map(({ owner_user_id, ...listing }) => ({ ...listing, isMine: Boolean(session && String(session.sub) === String(owner_user_id)) })) });
+    res.json({ listings: q.rows.map(({ owner_user_id, character_user_id, ...listing }) => ({ ...listing, isMine: Boolean(session && String(session.sub) === String(owner_user_id)), characterId: String(character_user_id) })) });
   } catch {
     res.status(500).json({ error: "Could not load marketplace." });
   }
