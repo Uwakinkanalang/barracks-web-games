@@ -173,12 +173,122 @@ app.post("/auth/logout", (_req, res) => {
   res.json({ ok: true });
 });
 
+function requireSession(req, res) {
+  const session = readSession(req);
+  if (!session) {
+    res.status(401).json({ error: "Please sign in with Discord first." });
+    return null;
+  }
+  return session;
+}
+
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(process.env.DISCORD_REDIRECT_URI).origin;
+  } catch { return false; }
+}
+
+app.get("/api/profile", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  try {
+    const q = await pool.query(
+      `SELECT u.display_name, u.avatar_url, u.popularity,
+              l.id AS listing_id, l.price_bcash, l.status AS listing_status
+       FROM game_users u
+       LEFT JOIN LATERAL (
+         SELECT id, price_bcash, status
+         FROM market_listings
+         WHERE user_id = u.id AND status = 'listed'
+         ORDER BY created_at DESC LIMIT 1
+       ) l ON true
+       WHERE u.id = $1`,
+      [session.sub]
+    );
+    if (!q.rowCount) return res.status(404).json({ error: "Game profile not found." });
+    const row = q.rows[0];
+    res.json({ profile: {
+      displayName: row.display_name,
+      avatarUrl: row.avatar_url,
+      popularity: row.popularity,
+      listing: row.listing_id ? { id: row.listing_id, priceBcash: row.price_bcash, status: row.listing_status } : null
+    }});
+  } catch {
+    res.status(500).json({ error: "Could not load your game profile." });
+  }
+});
+
+app.post("/api/listings", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  const price = Number(req.body?.priceBcash);
+  if (!Number.isSafeInteger(price) || price < 1 || price > 1000000000) {
+    return res.status(400).json({ error: "Enter a listing price from ₱1 to ₱1,000,000,000." });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const user = await client.query(
+      "SELECT id, display_name, avatar_url FROM game_users WHERE id = $1 FOR UPDATE",
+      [session.sub]
+    );
+    if (!user.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Game profile not found." });
+    }
+    const existing = await client.query(
+      "SELECT id FROM market_listings WHERE user_id = $1 AND status = 'listed' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      [session.sub]
+    );
+    let listing;
+    if (existing.rowCount) {
+      listing = await client.query(
+        "UPDATE market_listings SET display_name = $1, avatar_url = $2, price_bcash = $3, updated_at = now() WHERE id = $4 RETURNING id, price_bcash, status",
+        [user.rows[0].display_name, user.rows[0].avatar_url, price, existing.rows[0].id]
+      );
+    } else {
+      listing = await client.query(
+        "INSERT INTO market_listings (user_id, display_name, avatar_url, price_bcash) VALUES ($1, $2, $3, $4) RETURNING id, price_bcash, status",
+        [session.sub, user.rows[0].display_name, user.rows[0].avatar_url, price]
+      );
+    }
+    await client.query("COMMIT");
+    res.json({ ok: true, listing: { id: listing.rows[0].id, priceBcash: listing.rows[0].price_bcash, status: listing.rows[0].status } });
+  } catch {
+    await client.query("ROLLBACK");
+    res.status(500).json({ error: "Could not save your listing. Please try again." });
+  } finally {
+    client.release();
+  }
+});
+
+app.delete("/api/listings/me", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  try {
+    const result = await pool.query(
+      "UPDATE market_listings SET status = 'withdrawn', updated_at = now() WHERE user_id = $1 AND status = 'listed'",
+      [session.sub]
+    );
+    res.json({ ok: true, withdrawn: result.rowCount });
+  } catch {
+    res.status(500).json({ error: "Could not withdraw your listing." });
+  }
+});
+
 app.get("/api/marketplace", async (_req, res) => {
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
     const q = await pool.query(
-      "SELECT id, display_name, avatar_url, price_bcash, popularity, created_at FROM market_listings WHERE status = $1 ORDER BY created_at DESC LIMIT 50",
-      ["listed"]
+      `SELECT l.id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at
+       FROM market_listings l
+       JOIN game_users u ON u.id = l.user_id
+       WHERE l.status = 'listed'
+       ORDER BY l.created_at DESC LIMIT 50`
     );
     res.json({ listings: q.rows });
   } catch {
