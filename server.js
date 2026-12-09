@@ -109,7 +109,8 @@ app.post("/api/activity/token", async (req, res) => {
         client_id: process.env.DISCORD_CLIENT_ID,
         client_secret: process.env.DISCORD_CLIENT_SECRET,
         grant_type: "authorization_code",
-        code
+        code,
+        redirect_uri: "https://127.0.0.1"
       }),
       signal: AbortSignal.timeout(10000)
     });
