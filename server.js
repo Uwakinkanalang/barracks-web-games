@@ -160,6 +160,7 @@ app.get("/auth/discord/callback", async (req, res) => {
 });
 
 app.get("/api/me", (req, res) => {
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
   const session = readSession(req);
   if (!session) return res.status(401).json({ authenticated: false });
   res.json({
