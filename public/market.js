@@ -266,6 +266,10 @@
       const tags = node("div", "profile-tags");
       tags.append(node("span", "profile-tag", "♥ " + Number(profile.popularity || 0) + " POPULARITY"));
       tags.append(node("span", "profile-tag", "MARKET MEMBER"));
+      const clanLabel = profile.clan
+        ? "⚔ " + (profile.clan.tag ? profile.clan.tag + " " : "") + profile.clan.name + " · " + profile.clan.role
+        : "⚔ No clan";
+      tags.append(node("span", "profile-tag profile-clan-tag", clanLabel));
       identity.append(tags); main.append(identity);
       const value = node("div", "profile-value");
       const valueInfo = node("div");
@@ -455,6 +459,10 @@
       const identity = node("div");
       identity.append(node("h1", "", profile.displayName));
       identity.append(node("p", "public-profile-sub", "♥ " + Number(profile.popularity || 0) + " popularity · Market value ₱ " + money(profile.listing?.priceBcash || 10000)));
+      const publicClanLabel = profile.clan
+        ? "⚔ " + (profile.clan.tag ? profile.clan.tag + " " : "") + profile.clan.name + " · " + profile.clan.role
+        : "⚔ No clan";
+      identity.append(node("span", "profile-tag profile-clan-tag", publicClanLabel));
       const heartButton = node("button", "heart-button", (profile.heartedByMe ? "♥ Hearted · " : "♥ Give a heart · ") + Number(profile.popularity || 0));
       heartButton.type = "button";
       heartButton.disabled = Boolean(profile.isOwnProfile);
