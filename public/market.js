@@ -270,6 +270,49 @@
       value.append(valueInfo, node("span", "", "Always available"));
       panel.append(main, value);
 
+      const share = node("div", "profile-share");
+      share.append(node("strong", "", "Your public profile link"));
+      const shareRow = node("div", "profile-share-row");
+      const linkInput = node("input");
+      linkInput.value = window.location.origin + "/" + profile.profileSlug;
+      linkInput.readOnly = true;
+      const copyLink = node("button", "", "Copy link");
+      copyLink.type = "button";
+      copyLink.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(linkInput.value); toast("Profile link copied."); }
+        catch { linkInput.select(); toast("Select and copy your profile link."); }
+      });
+      shareRow.append(linkInput, copyLink);
+      share.append(shareRow, node("small", "", "Choose a unique URL handle for your profile."));
+      const slugForm = node("form", "profile-share-row");
+      const slugInput = node("input");
+      slugInput.value = profile.profileSlug || "";
+      slugInput.placeholder = "yourname";
+      slugInput.maxLength = 24;
+      slugInput.pattern = "[a-z0-9][a-z0-9-]{1,22}[a-z0-9]";
+      slugInput.required = true;
+      const saveSlug = node("button", "", "Save URL");
+      saveSlug.type = "submit";
+      slugForm.append(slugInput, saveSlug);
+      slugForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        saveSlug.disabled = true;
+        try {
+          const response = await fetch("/api/profile/slug", {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ slug: slugInput.value })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Could not update profile URL.");
+          linkInput.value = window.location.origin + data.profileUrl;
+          slugInput.value = data.profileSlug;
+          toast("Your profile URL has been updated.");
+        } catch (error) { window.alert(error.message); }
+        finally { saveSlug.disabled = false; }
+      });
+      share.append(slugForm);
+      panel.append(share);
+
       if (ownerPanel) {
         ownerPanel.replaceChildren(node("div", "owner-kicker", "My owner"));
         const owner = profile.owner;
@@ -315,15 +358,171 @@
     }
   }
 
+  async function loadPublicProfile(slug) {
+    const main = document.querySelector("main.wrap");
+    if (!main) return;
+    document.querySelectorAll(".navlinks,.mobile").forEach(el => { el.hidden = true; });
+    main.replaceChildren();
+    const page = node("section", "public-profile-page");
+    page.append(node("div", "profile-loading", "Loading Barracks profile…"));
+    main.append(page);
+    try {
+      const response = await fetch("/api/profiles/" + encodeURIComponent(slug), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Profile not found.");
+      const profile = data.profile;
+      document.title = profile.displayName + " | Barracks Friends Market";
+      page.replaceChildren();
+      const top = node("div", "toolbar");
+      const topInfo = node("div");
+      topInfo.append(node("div", "eyebrow", "Barracks member profile"));
+      topInfo.append(node("p", "public-profile-sub", "A member of the Barracks Friends Market community."));
+      top.append(topInfo);
+      const hero = node("div", "public-profile-hero");
+      hero.append(avatarFor(profile.avatarUrl, profile.displayName));
+      const identity = node("div");
+      identity.append(node("h1", "", profile.displayName));
+      identity.append(node("p", "public-profile-sub", "♥ " + Number(profile.popularity || 0) + " popularity · Market value ₱ " + money(profile.listing?.priceBcash || 10000)));
+      const actions = node("div", "public-profile-actions");
+      const share = node("a", "", "Copy profile link");
+      share.href = "#";
+      share.addEventListener("click", async event => {
+        event.preventDefault();
+        try { await navigator.clipboard.writeText(window.location.href); toast("Profile link copied."); }
+        catch { toast("Copy this page address from your browser."); }
+      });
+      actions.append(share);
+      identity.append(actions);
+      hero.append(identity);
+      page.append(top, hero);
 
-  loadMarket();
-  loadProfile();
-  loadWallet();
-  loadCollection();
-  loadActivity();
-  loadRankings();
-  document.querySelectorAll('[data-tab="collection"]').forEach(button => button.addEventListener("click", loadCollection));
-  document.querySelectorAll('[data-tab="activity"]').forEach(button => button.addEventListener("click", loadActivity));
-  document.querySelectorAll('[data-tab="profile"]').forEach(button => button.addEventListener("click", loadProfile));
-  document.querySelectorAll('[data-tab="rankings"]').forEach(button => button.addEventListener("click", loadRankings));
+      const columns = node("div", "public-profile-columns");
+      const left = node("section", "public-profile-panel");
+      left.append(node("h2", "", "Current owner"));
+      const owner = node("div", "public-profile-owner");
+      if (profile.owner) {
+        owner.append(avatarFor(profile.owner.avatarUrl, profile.owner.displayName));
+        const ownerInfo = node("div");
+        ownerInfo.append(node("strong", "", profile.owner.isSelf ? "Original owner" : profile.owner.displayName));
+        ownerInfo.append(node("p", "public-profile-sub", profile.owner.isSelf ? "This member is not currently owned by another player." : "Owns this member right now."));
+        owner.append(ownerInfo);
+      } else owner.append(node("p", "public-profile-sub", "Owner information unavailable."));
+      left.append(owner);
+      left.append(node("p", "public-profile-sub", "Current market value: ₱ " + money(profile.listing?.priceBcash || 10000)));
+      const right = node("section", "public-profile-panel");
+      right.append(node("h2", "", "Members bought · " + profile.ownedMembers.length));
+      const ownedList = node("div", "public-profile-list");
+      if (!profile.ownedMembers.length) ownedList.append(node("div", "empty", "No members owned yet."));
+      for (const member of profile.ownedMembers) {
+        const item = node("article", "member");
+        item.append(avatarFor(member.avatarUrl, member.displayName));
+        const info = node("div", "memberbody");
+        const link = node("a", "", member.displayName);
+        link.href = member.profileUrl;
+        const price = node("div", "price", "₱ " + money(member.priceBcash));
+        info.append(link, price);
+        item.append(info);
+        ownedList.append(item);
+      }
+      right.append(ownedList);
+      columns.append(left, right);
+      page.append(columns);
+
+      const commentsPanel = node("section", "public-profile-panel");
+      commentsPanel.style.marginTop = "15px";
+      commentsPanel.append(node("h2", "", "Profile comments"));
+      const signedIn = await fetch("/api/me", { cache: "no-store" });
+      if (signedIn.ok) {
+        const form = node("form", "comment-form");
+        const textarea = node("textarea");
+        textarea.maxLength = 500;
+        textarea.placeholder = "Write a message on " + profile.displayName + "'s profile…";
+        textarea.required = true;
+        const submit = node("button", "", "Post comment");
+        submit.type = "submit";
+        form.append(textarea, submit);
+        form.addEventListener("submit", async event => {
+          event.preventDefault();
+          const message = textarea.value.trim();
+          if (!message) return;
+          submit.disabled = true;
+          try {
+            const posted = await fetch("/api/profiles/" + encodeURIComponent(slug) + "/comments", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ message })
+            });
+            const result = await posted.json();
+            if (!posted.ok) throw new Error(result.error || "Could not post comment.");
+            textarea.value = "";
+            await renderComments();
+            toast("Comment posted.");
+          } catch (error) { window.alert(error.message); }
+          finally { submit.disabled = false; }
+        });
+        commentsPanel.append(form);
+      } else {
+        const login = node("p", "public-profile-sub", "Sign in with Discord to leave a comment.");
+        commentsPanel.append(login);
+      }
+      const commentList = node("div", "comment-list");
+      commentsPanel.append(commentList);
+      page.append(commentsPanel);
+
+      async function renderComments() {
+        const commentsResponse = await fetch("/api/profiles/" + encodeURIComponent(slug) + "/comments", { cache: "no-store" });
+        if (!commentsResponse.ok) throw new Error("Comments could not be loaded.");
+        const commentData = await commentsResponse.json();
+        commentList.replaceChildren();
+        if (!commentData.comments.length) {
+          commentList.append(node("div", "empty", "No comments yet. Be the first to leave a message."));
+          return;
+        }
+        for (const comment of commentData.comments) {
+          const card = node("article", "profile-comment");
+          card.append(avatarFor(comment.authorAvatar, comment.authorName));
+          const content = node("div", "comment-content");
+          const head = node("div", "comment-head");
+          const author = node("strong", "", comment.authorName);
+          const date = node("small", "", new Date(comment.createdAt).toLocaleString());
+          head.append(author, date);
+          if (comment.canDelete) {
+            const remove = node("button", "comment-delete", "Delete");
+            remove.type = "button";
+            remove.addEventListener("click", async () => {
+              if (!window.confirm("Delete this comment?")) return;
+              const deleted = await fetch("/api/profile-comments/" + encodeURIComponent(comment.id), { method: "DELETE" });
+              const result = await deleted.json();
+              if (!deleted.ok) { window.alert(result.error || "Could not delete comment."); return; }
+              await renderComments();
+            });
+            head.append(remove);
+          }
+          content.append(head, node("div", "comment-message", comment.message));
+          card.append(content);
+          commentList.append(card);
+        }
+      }
+      await renderComments();
+    } catch (error) {
+      page.replaceChildren(node("h2", "", "Profile unavailable"), node("p", "public-profile-sub", error.message));
+    }
+  }
+
+  
+  const pathSlug = decodeURIComponent(window.location.pathname.replace(/^\\/+|\\/+$/g, ""));
+  const isPublicProfile = Boolean(pathSlug && pathSlug !== "friends-market" && !pathSlug.includes("/"));
+  if (isPublicProfile) {
+    loadPublicProfile(pathSlug);
+  } else {
+    loadMarket();
+    loadProfile();
+    loadWallet();
+    loadCollection();
+    loadActivity();
+    loadRankings();
+    document.querySelectorAll('[data-tab="collection"]').forEach(button => button.addEventListener("click", loadCollection));
+    document.querySelectorAll('[data-tab="activity"]').forEach(button => button.addEventListener("click", loadActivity));
+    document.querySelectorAll('[data-tab="profile"]').forEach(button => button.addEventListener("click", loadProfile));
+    document.querySelectorAll('[data-tab="rankings"]').forEach(button => button.addEventListener("click", loadRankings));
+  }
 })();
