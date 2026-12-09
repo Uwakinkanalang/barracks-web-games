@@ -169,6 +169,42 @@
     } catch { empty(target, "Activity could not be loaded."); }
   }
 
+  async function loadRankings() {
+    const groups = [
+      ["mostValuable", "rankMostValuable", item => "₱ " + money(item.value), "Current market value"],
+      ["highestSale", "rankHighestSale", item => "₱ " + money(item.value), "Highest completed sale"],
+      ["mostTraded", "rankMostTraded", item => money(item.value) + " trades", "Completed transfers"],
+      ["topOwners", "rankTopOwners", item => "₱ " + money(item.value), money(item.friends) + " friends owned"]
+    ];
+    try {
+      const response = await fetch("/api/rankings", { cache: "no-store" });
+      if (!response.ok) throw new Error("rankings");
+      const data = await response.json();
+      for (const [key, id, valueText, detailText] of groups) {
+        const target = document.getElementById(id);
+        if (!target) continue;
+        target.replaceChildren();
+        const items = Array.isArray(data.rankings?.[key]) ? data.rankings[key] : [];
+        if (!items.length) { empty(target, "No ranking data yet."); continue; }
+        items.forEach((item, index) => {
+          const row = node("div", "rank-row");
+          row.append(node("span", "rank-number", "#" + (index + 1)));
+          row.append(avatarFor(item.avatarUrl, item.displayName));
+          const info = node("div", "rank-info");
+          info.append(node("strong", "", item.displayName));
+          info.append(node("small", "", key === "topOwners" ? detailText(item) : key === "mostTraded" ? detailText : detailText));
+          row.append(info, node("span", "rank-value", valueText(item)));
+          target.append(row);
+        });
+      }
+    } catch {
+      for (const id of ["rankMostValuable", "rankHighestSale", "rankMostTraded", "rankTopOwners"]) {
+        const target = document.getElementById(id);
+        if (target) empty(target, "Rankings could not be loaded.");
+      }
+    }
+  }
+
   function showJoinBarracks(show) {
     const notice = document.getElementById("joinBarracksNotice");
     if (notice) notice.classList.toggle("show", Boolean(show));
@@ -232,7 +268,9 @@
   loadWallet();
   loadCollection();
   loadActivity();
+  loadRankings();
   document.querySelectorAll('[data-tab="collection"]').forEach(button => button.addEventListener("click", loadCollection));
   document.querySelectorAll('[data-tab="activity"]').forEach(button => button.addEventListener("click", loadActivity));
   document.querySelectorAll('[data-tab="profile"]').forEach(button => button.addEventListener("click", loadProfile));
+  document.querySelectorAll('[data-tab="rankings"]').forEach(button => button.addEventListener("click", loadRankings));
 })();
