@@ -16,6 +16,23 @@
   };
   const empty = (parent, message) => parent.replaceChildren(node("div", "empty", message));
 
+  function applyProfilePageBackground(url) {
+    if (url) {
+      document.body.style.backgroundImage = "linear-gradient(rgba(8,14,9,.78),rgba(8,14,9,.84)),url(" + JSON.stringify(url) + ")";
+      document.body.style.backgroundSize = "cover";
+      document.body.style.backgroundPosition = "center";
+      document.body.style.backgroundAttachment = "fixed";
+      document.body.style.backgroundRepeat = "no-repeat";
+    } else {
+      document.body.style.backgroundImage = "";
+      document.body.style.backgroundSize = "";
+      document.body.style.backgroundPosition = "";
+      document.body.style.backgroundAttachment = "";
+      document.body.style.backgroundRepeat = "";
+    }
+  }
+  let ownProfileBackgroundUrl = "";
+
   function avatarFor(url, name) {
     const portrait = node("div", "portrait");
     if (url) {
@@ -264,6 +281,7 @@
       ]);
       if (!profileResponse.ok || !collectionResponse.ok) throw new Error("profile");
       const [{ profile }, collectionData] = await Promise.all([profileResponse.json(), collectionResponse.json()]);
+      ownProfileBackgroundUrl = profile.backgroundUrl || "";
       panel.replaceChildren();
       const main = node("div", "profile-main");
       main.append(avatarFor(profile.avatarUrl, profile.displayName));
@@ -594,6 +612,7 @@
         return;
       }
       const profile = data.profile;
+      applyProfilePageBackground(profile.backgroundUrl || "");
       document.title = profile.displayName + " | Barracks Friends Market";
       page.replaceChildren();
       const top = node("div", "toolbar");
@@ -602,11 +621,6 @@
       topInfo.append(node("p", "public-profile-sub", "A member of the Barracks Friends Market community."));
       top.append(topInfo);
       const hero = node("div", "public-profile-hero");
-      if (profile.backgroundUrl) {
-        hero.style.backgroundImage = "linear-gradient(90deg,rgba(7,13,8,.88),rgba(7,13,8,.55)),url(" + JSON.stringify(profile.backgroundUrl) + ")";
-        hero.style.backgroundSize = "cover";
-        hero.style.backgroundPosition = "center";
-      }
       hero.append(avatarFor(profile.avatarUrl, profile.displayName));
       const identity = node("div");
       identity.append(node("h1", "", profile.displayName));
@@ -931,12 +945,16 @@
     loadPublicProfile(pathSlug);
   } else {
     loadMarket();
-    loadProfile();
+    loadProfile().then(() => { if (pathSlug === "profile") applyProfilePageBackground(ownProfileBackgroundUrl); });
     loadWallet();
     loadCollection();
     loadRankings();
     document.querySelectorAll('[data-tab="collection"]').forEach(button => button.addEventListener("click", loadCollection));
-    document.querySelectorAll('[data-tab="profile"]').forEach(button => button.addEventListener("click", loadProfile));
+    document.querySelectorAll('[data-tab="profile"]').forEach(button => button.addEventListener("click", async () => {
+      await loadProfile();
+      applyProfilePageBackground(ownProfileBackgroundUrl);
+    }));
+    document.querySelectorAll('[data-tab="market"], [data-tab="collection"], [data-tab="rankings"]').forEach(button => button.addEventListener("click", () => applyProfilePageBackground("")));
     document.querySelectorAll('[data-tab="rankings"]').forEach(button => button.addEventListener("click", loadRankings));
   }
 })();
