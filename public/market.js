@@ -727,10 +727,17 @@
         const message = node("p", "", item.message || "");
         const time = node("small", "", notificationTime(item.createdAt));
         link.append(title, message, time);
-        link.addEventListener("click", () => {
-          if (!item.read) fetch("/api/notifications/" + encodeURIComponent(item.id) + "/read", {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
-          }).catch(() => {});
+        link.addEventListener("click", async event => {
+          event.preventDefault();
+          if (!item.read) {
+            try {
+              await fetch("/api/notifications/" + encodeURIComponent(item.id) + "/read", {
+                method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+              });
+            } catch {}
+          }
+          if (item.link) window.location.assign(item.link);
+          else await loadNotifications();
         });
         notificationList.append(link);
       }
