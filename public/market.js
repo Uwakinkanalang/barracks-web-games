@@ -541,7 +541,8 @@
 
   
   const pathSlug = decodeURIComponent(window.location.pathname.split("/").filter(Boolean).join("/"));
-  const isPublicProfile = Boolean(pathSlug && pathSlug !== "friends-market" && !pathSlug.includes("/"));
+  const mainRoutes = ["marketplace", "friends", "activity", "profile", "rankings", "friends-market"];
+  const isPublicProfile = Boolean(pathSlug && !mainRoutes.includes(pathSlug) && !pathSlug.includes("/"));
   if (isPublicProfile) {
     loadPublicProfile(pathSlug);
   } else {
