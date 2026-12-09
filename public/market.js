@@ -363,7 +363,6 @@
   async function loadPublicProfile(slug) {
     const main = document.querySelector("main.wrap");
     if (!main) return;
-    document.querySelectorAll(".navlinks,.mobile").forEach(el => { el.hidden = true; });
     main.replaceChildren();
     const page = node("section", "public-profile-page");
     page.append(node("div", "profile-loading", "Loading Barracks profile…"));
