@@ -734,6 +734,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
       popularity: Number(row.popularity || 0),
       aboutMe: about.rows[0]?.about_me || "",
       music: music.rows[0] ? { provider: music.rows[0].provider, sourceUrl: music.rows[0].source_url, embedUrl: music.rows[0].embed_url } : null,
+      backgroundUrl: background.rows[0]?.image_url || "",
       clan,
       heartedByMe: Boolean(row.hearted_by_me),
       isOwnProfile: Boolean(row.is_own_profile),
