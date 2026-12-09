@@ -359,7 +359,7 @@
       musicEditor.append(musicHead);
       const musicForm = node("div");
       musicForm.hidden = true;
-      musicForm.append(node("p", "profile-sub", "Add one YouTube video or Spotify track, album, or playlist. Visitors’ browsers will attempt automatic playback where supported."));
+      musicForm.append(node("p", "profile-sub", "Add a Spotify track, album, or playlist. Your public profile will show a compact audio player instead of a video player."));
       const musicInput = node("input");
       musicInput.type = "url"; musicInput.className = "about-input";
       musicInput.placeholder = "Paste a YouTube or Spotify link…";
@@ -590,31 +590,20 @@
         aboutPanel.append(aboutText);
         page.append(aboutPanel);
       }
-      if (profile.music?.embedUrl) {
+      if (profile.music?.provider === "spotify" && profile.music?.embedUrl) {
         const musicPanel = node("section", "public-profile-panel public-music-panel");
-        const provider = profile.music.provider === "spotify" ? "Spotify" : "YouTube";
-        musicPanel.append(node("h2", "", "🎵 Profile Music · " + provider));
+        musicPanel.append(node("h2", "", "🎵 Profile Music"));
         const frame = node("iframe", "profile-music-frame");
         const embed = new URL(profile.music.embedUrl);
-        if (profile.music.provider === "youtube") {
-          embed.searchParams.set("autoplay", "1");
-          embed.searchParams.set("mute", "1");
-          embed.searchParams.set("playsinline", "1");
-        } else {
-          embed.searchParams.set("autoplay", "1");
-        }
+        embed.searchParams.set("utm_source", "generator");
         frame.src = embed.toString();
         frame.title = profile.displayName + "'s profile music";
         frame.loading = "eager";
-        frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+        frame.allow = "autoplay; encrypted-media";
         frame.referrerPolicy = "strict-origin-when-cross-origin";
-        frame.setAttribute("allowfullscreen", "");
-        frame.style.cssText = "display:block;width:100%;border:0;border-radius:12px;min-height:" + (profile.music.provider === "spotify" ? "152px" : "225px");
+        frame.style.cssText = "display:block;width:100%;border:0;border-radius:12px;min-height:152px";
         musicPanel.append(frame);
-        const note = profile.music.provider === "youtube"
-          ? "YouTube will try to start automatically while muted. Use the player controls to turn sound on. Your browser may still block autoplay."
-          : "Spotify will attempt to start automatically where supported. If it does not start, press Play in the player.";
-        musicPanel.append(node("p", "profile-sub", note));
+        musicPanel.append(node("p", "profile-sub", "Spotify audio player. Press Play if playback does not start automatically."));
         page.append(musicPanel);
       }
 
