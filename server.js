@@ -127,6 +127,28 @@ app.post("/api/activity/token", async (req, res) => {
   }
 });
 
+app.post("/api/activity/session", async (req, res) => {
+  const authHeader = String(req.headers.authorization || "");
+  const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+  if (!accessToken || accessToken.length > 8192 || !pool) return res.status(400).json({ error: "Invalid Activity session request." });
+  try {
+    const identityResponse = await fetch("https://discord.com/api/users/@me", {
+      headers: { Authorization: "Bearer " + accessToken }, signal: AbortSignal.timeout(10000)
+    });
+    if (!identityResponse.ok) return res.status(401).json({ error: "Discord authorization expired. Reopen the Activity." });
+    const discordUser = await identityResponse.json();
+    const saved = await pool.query("SELECT id, discord_id, display_name FROM game_users WHERE discord_id = $1", [String(discordUser.id)]);
+    if (!saved.rowCount) return res.status(404).json({ error: "Create your Friends Market profile on the website first, then reopen this Activity." });
+    const session = issueSession(saved.rows[0]);
+    res.setHeader("Set-Cookie", COOKIE + "=" + encodeURIComponent(session) + "; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=" + SESSION_TTL);
+    res.set("Cache-Control", "no-store");
+    res.json({ ok: true, user: { displayName: saved.rows[0].display_name } });
+  } catch (error) {
+    console.error("[ACTIVITY] Session creation failed:", error.message);
+    res.status(503).json({ error: "Could not establish your Activity session." });
+  }
+});
+
 app.post("/api/activity/friends", async (req, res) => {
   const authHeader = String(req.headers.authorization || "");
   const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
