@@ -24,7 +24,7 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 <header><div class="wrap nav">
  <div class="brand"><div class="brandmark">♟</div><div>BARRACKS <small>FRIENDS MARKET</small></div></div>
  <nav class="navlinks"><button class="active" data-tab="market">Marketplace</button><button data-tab="collection">My Friends</button><button data-tab="activity">Activity</button></nav>
- <div style="display:flex;align-items:center;gap:8px"><div class="wallet">₱ <span id="balance">250,000</span> <small>BCASH</small></div><button class="iconbtn mobile" id="menuBtn">☰</button></div>
+ <div style="display:flex;align-items:center;gap:8px"><button class="buy" id="authBtn" style="padding:10px 14px">Login with Discord</button><button class="iconbtn mobile" id="menuBtn">☰</button></div>
 </div></header>
 <main class="wrap">
  <section class="hero">
@@ -73,5 +73,24 @@ document.getElementById("search").addEventListener("input",render);
 document.addEventListener("click",e=>{const b=e.target.closest("[data-preview]");if(b){const m=members.find(x=>x.id===Number(b.dataset.preview));toast(m.name+" · Preview listing. Discord login is not connected yet.");}});
 document.getElementById("menuBtn").addEventListener("click",()=>toast("Use the Marketplace, My Friends and Activity tabs on desktop. Mobile navigation is being refined."));
 render();
+const authBtn=document.getElementById("authBtn");
+async function refreshAuth(){
+ try{
+  const r=await fetch("/api/me");
+  if(!r.ok){authBtn.textContent="Login with Discord";authBtn.dataset.logged="false";return;}
+  const data=await r.json();
+  authBtn.textContent=data.user.displayName+" · Logout";
+  authBtn.dataset.logged="true";
+ }catch{authBtn.textContent="Login with Discord";authBtn.dataset.logged="false";}
+}
+authBtn.addEventListener("click",async()=>{
+ if(authBtn.dataset.logged==="true"){
+  await fetch("/auth/logout",{method:"POST"});
+  authBtn.textContent="Login with Discord";
+  authBtn.dataset.logged="false";
+  toast("You have been signed out.");
+ }else{window.location.assign("/auth/discord");}
+});
+refreshAuth();
 </script>
 </body></html>
