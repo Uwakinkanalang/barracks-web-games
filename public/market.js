@@ -194,7 +194,7 @@
       price.required = true;
       price.value = profile.listing ? profile.listing.priceBcash : "10000";
       price.style.width = "100%";
-      const help = node("p", "", "Listing is free. When another member buys you, the full listed amount is transferred from their Barracks wallet to yours.");
+      const help = node("p", "", "Listing is free. When another member buys you, 80% of the listed price goes to the current owner; 20% supports the market.");
       help.style.cssText = "color:var(--muted);font-size:11px";
       const actions = node("div");
       actions.style.cssText = "display:flex;gap:9px;flex-wrap:wrap;margin-top:14px";
