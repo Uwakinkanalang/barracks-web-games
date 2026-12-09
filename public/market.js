@@ -489,16 +489,6 @@
         }
       });
       identity.append(heartButton);
-      const actions = node("div", "public-profile-actions");
-      const share = node("a", "", "Copy profile link");
-      share.href = "#";
-      share.addEventListener("click", async event => {
-        event.preventDefault();
-        try { await navigator.clipboard.writeText(window.location.href); toast("Profile link copied."); }
-        catch { toast("Copy this page address from your browser."); }
-      });
-      actions.append(share);
-      identity.append(actions);
       hero.append(identity);
       page.append(top, hero);
       if (String(profile.aboutMe || "").trim()) {
