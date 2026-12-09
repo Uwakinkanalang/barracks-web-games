@@ -26,7 +26,7 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 <body>
 <header><div class="wrap nav">
  <div class="brand"><div class="brandmark">♟</div><div>BARRACKS <small>FRIENDS MARKET</small></div></div>
- <nav class="navlinks"><button class="active" data-tab="market">Marketplace</button><button data-tab="collection">My Friends</button><button data-tab="activity">Activity</button><button data-tab="profile">My Profile</button><button data-tab="rankings">Rankings</button></nav>
+ <nav class="navlinks"><button class="active" data-tab="market" data-route="/marketplace">Marketplace</button><button data-tab="collection" data-route="/friends">My Friends</button><button data-tab="activity" data-route="/activity">Activity</button><button data-tab="profile" data-route="/profile">My Profile</button><button data-tab="rankings" data-route="/rankings">Rankings</button></nav>
  <div class="header-actions" style="display:flex;align-items:center;gap:8px"><section class="join-required" id="joinBarracksNotice" aria-live="polite"><a href="https://discord.gg/BsRBy4zgUe" target="_blank" rel="noopener noreferrer">Join Barracks Discord ↗</a></section><div class="wallet" id="walletDisplay" hidden><span id="walletPrefix">₱</span><span id="walletAmount">Loading…</span></div><button class="buy" id="authBtn" style="padding:10px 14px">Login with Discord</button><button class="iconbtn mobile" id="menuBtn">☰</button></div>
 </div></header>
 <main class="wrap">
@@ -90,9 +90,21 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 <div class="toast" id="toast"></div>
 <script>
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
+const routeTabs={"/marketplace":"market","/friends":"collection","/activity":"activity","/profile":"profile","/rankings":"rankings"};
+const tabRoutes={market:"/marketplace",collection:"/friends",activity:"/activity",profile:"/profile",rankings:"/rankings"};
 function setMarketplaceIntro(tab){const intro=document.getElementById("marketplaceIntro");if(intro)intro.hidden=tab!=="market";}
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{if(window.location.pathname!=="/"&&window.location.pathname!=="/index.html"){window.location.assign("/?tab="+encodeURIComponent(b.dataset.tab));return;}document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));setMarketplaceIntro(b.dataset.tab);}));
-const requestedTab=new URLSearchParams(window.location.search).get("tab");if(requestedTab&&document.querySelector("[data-tab=\""+requestedTab+"\"]")){document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===requestedTab));document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===requestedTab));setMarketplaceIntro(requestedTab);}else{setMarketplaceIntro("market");}
+function activateTab(tab,updateHistory=false){
+ if(!tabRoutes[tab])tab="market";
+ document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));
+ document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===tab));
+ setMarketplaceIntro(tab);
+ if(updateHistory && window.location.pathname!==tabRoutes[tab])history.pushState({tab}, "", tabRoutes[tab]);
+}
+function tabFromLocation(){return routeTabs[window.location.pathname]||"market";}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab,true)));
+const initialTab=routeTabs[window.location.pathname]||new URLSearchParams(window.location.search).get("tab")||"market";
+activateTab(initialTab);
+window.addEventListener("popstate",()=>activateTab(tabFromLocation()));
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));document.dispatchEvent(new CustomEvent("market-filter",{detail:b.dataset.filter}));}));
 document.getElementById("search").addEventListener("input",e=>document.dispatchEvent(new CustomEvent("market-search",{detail:e.target.value})));
 document.getElementById("menuBtn").addEventListener("click",()=>toast("Use the navigation tabs to explore the market."));
