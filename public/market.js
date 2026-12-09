@@ -236,32 +236,85 @@
 
   async function loadProfile() {
     if (!panel) return;
+    const ownerPanel = document.getElementById("myOwnerPanel");
+    const ownedCards = document.getElementById("profileOwnedCards");
+    const ownedCount = document.getElementById("profileOwnedCount");
     try {
       const meResponse = await fetch("/api/me", { cache: "no-store" });
       if (!meResponse.ok) {
-        panel.replaceChildren(
-          node("h3", "", "Sign in with Discord"),
-          node("p", "", "Your Barracks profile will automatically appear in the marketplace after you sign in. There is no listing or withdrawal step.")
-        );
+        panel.replaceChildren(node("h3", "", "Sign in with Discord"), node("p", "profile-sub", "Sign in to view your Barracks profile."));
+        if (ownerPanel) empty(ownerPanel, "Your owner information will appear here after login.");
+        if (ownedCards) empty(ownedCards, "Sign in to see members you own.");
+        if (ownedCount) ownedCount.textContent = "0 MEMBERS";
         return;
       }
-      const response = await fetch("/api/profile", { cache: "no-store" });
-      if (!response.ok) throw new Error("profile");
-      const data = await response.json();
-      const profile = data.profile;
+      const [profileResponse, collectionResponse] = await Promise.all([
+        fetch("/api/profile", { cache: "no-store" }),
+        fetch("/api/collection", { cache: "no-store" })
+      ]);
+      if (!profileResponse.ok || !collectionResponse.ok) throw new Error("profile");
+      const [{ profile }, collectionData] = await Promise.all([profileResponse.json(), collectionResponse.json()]);
       panel.replaceChildren();
-      const title = node("h3", "", profile.displayName);
-      title.style.marginTop = "0";
-      const popularity = node("p", "", "♥ " + Number(profile.popularity || 0) + " popularity");
-      popularity.style.color = "var(--muted)";
-      const value = node("div", "price", "Current market price: ₱ " + money(profile.listing?.priceBcash || 10000));
-      const help = node("p", "", "Your profile is always available in the market. If another member offers more than its current price, ownership transfers immediately and you receive the full offer in bCash.");
-      help.style.cssText = "color:var(--muted);font-size:12px;max-width:540px";
-      panel.append(title, popularity, value, help);
+      const main = node("div", "profile-main");
+      main.append(avatarFor(profile.avatarUrl, profile.displayName));
+      const identity = node("div");
+      identity.append(node("h3", "profile-name", profile.displayName));
+      identity.append(node("p", "profile-sub", "Barracks member · Automatically registered in the market"));
+      const tags = node("div", "profile-tags");
+      tags.append(node("span", "profile-tag", "♥ " + Number(profile.popularity || 0) + " POPULARITY"));
+      tags.append(node("span", "profile-tag", "MARKET MEMBER"));
+      identity.append(tags); main.append(identity);
+      const value = node("div", "profile-value");
+      const valueInfo = node("div");
+      valueInfo.append(node("span", "", "Current market value"), node("strong", "", "₱ " + money(profile.listing?.priceBcash || 10000)));
+      value.append(valueInfo, node("span", "", "Always available"));
+      panel.append(main, value);
+
+      if (ownerPanel) {
+        ownerPanel.replaceChildren(node("div", "owner-kicker", "My owner"));
+        const owner = profile.owner;
+        const person = node("div", "owner-person");
+        if (owner) {
+          person.append(avatarFor(owner.avatarUrl, owner.displayName));
+          const info = node("div");
+          info.append(node("strong", "", owner.isSelf ? "You" : owner.displayName));
+          info.append(node("small", "", owner.isSelf ? "You currently own your profile" : "Currently owns your profile"));
+          person.append(info);
+        } else {
+          person.append(node("div", "profile-loading", "Owner information unavailable"));
+        }
+        ownerPanel.append(person);
+      }
+
+      const items = (Array.isArray(collectionData.collection) ? collectionData.collection : []).filter(item => !item.isSelf);
+      if (ownedCount) ownedCount.textContent = items.length + (items.length === 1 ? " MEMBER" : " MEMBERS");
+      if (ownedCards) {
+        ownedCards.replaceChildren();
+        if (!items.length) {
+          const message = node("div", "empty profile-empty", "You have not bought any members yet. Visit Member Marketplace to collect your first friend.");
+          ownedCards.append(message);
+        } else {
+          for (const item of items) {
+            const article = node("article", "member profile-owned-card");
+            const body = node("div", "memberbody");
+            const top = node("div", "membertop");
+            top.append(node("h3", "", item.displayName || "Barracks Member"), node("span", "status", "YOU OWN"));
+            body.append(top, node("div", "meta", "Your collected member"));
+            const bottom = node("div", "memberbottom");
+            bottom.append(node("span", "price", "₱ " + money(item.priceBcash)));
+            body.append(bottom);
+            article.append(avatarFor(item.avatarUrl, item.displayName), body);
+            ownedCards.append(article);
+          }
+        }
+      }
     } catch {
-      panel.replaceChildren(node("p", "", "Your profile could not be loaded. Please refresh the page."));
+      panel.replaceChildren(node("p", "profile-loading", "Your profile could not be loaded. Please refresh the page."));
+      if (ownerPanel) empty(ownerPanel, "Owner information could not be loaded.");
+      if (ownedCards) empty(ownedCards, "Your members could not be loaded.");
     }
   }
+
 
   loadMarket();
   loadProfile();
