@@ -620,6 +620,12 @@
       topInfo.append(node("div", "eyebrow", "Barracks member profile"));
       topInfo.append(node("p", "public-profile-sub", "A member of the Barracks Friends Market community."));
       top.append(topInfo);
+      if (profile.isOwnProfile) {
+        const editProfile = node("a", "buy", "Edit Profile");
+        editProfile.href = "/profile?edit=1";
+        editProfile.style.cssText = "display:inline-flex;align-items:center;text-decoration:none";
+        top.append(editProfile);
+      }
       const hero = node("div", "public-profile-hero");
       hero.append(avatarFor(profile.avatarUrl, profile.displayName));
       const identity = node("div");
@@ -941,20 +947,30 @@
   const pathSlug = decodeURIComponent(window.location.pathname.split("/").filter(Boolean).join("/"));
   const mainRoutes = ["marketplace", "friends", "profile", "rankings", "friends-market"];
   const isPublicProfile = Boolean(pathSlug && !mainRoutes.includes(pathSlug) && !pathSlug.includes("/"));
+  const editOwnProfile = pathSlug === "profile" && new URLSearchParams(window.location.search).get("edit") === "1";
   if (isPublicProfile) {
     loadPublicProfile(pathSlug);
+  } else if (pathSlug === "profile" && !editOwnProfile) {
+    (async () => {
+      try {
+        const response = await fetch("/api/profile", { cache: "no-store" });
+        if (!response.ok) throw new Error("Sign in to view your profile.");
+        const data = await response.json();
+        if (!data.profile?.profileSlug) throw new Error("Your profile is not available.");
+        await loadPublicProfile(data.profile.profileSlug);
+      } catch (error) {
+        const main = document.querySelector("main.wrap");
+        if (main) main.replaceChildren(node("section", "public-profile-page", error.message || "Your profile could not be loaded."));
+      }
+    })();
   } else {
     loadMarket();
-    loadProfile().then(() => { if (pathSlug === "profile") applyProfilePageBackground(ownProfileBackgroundUrl); });
+    loadProfile();
     loadWallet();
     loadCollection();
     loadRankings();
     document.querySelectorAll('[data-tab="collection"]').forEach(button => button.addEventListener("click", loadCollection));
-    document.querySelectorAll('[data-tab="profile"]').forEach(button => button.addEventListener("click", async () => {
-      await loadProfile();
-      applyProfilePageBackground(ownProfileBackgroundUrl);
-    }));
+    document.querySelectorAll('[data-tab="profile"]').forEach(button => button.addEventListener("click", () => window.location.assign("/profile")));
     document.querySelectorAll('[data-tab="market"], [data-tab="collection"], [data-tab="rankings"]').forEach(button => button.addEventListener("click", () => applyProfilePageBackground("")));
-    document.querySelectorAll('[data-tab="rankings"]').forEach(button => button.addEventListener("click", loadRankings));
   }
 })();
