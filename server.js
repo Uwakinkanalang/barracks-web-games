@@ -217,7 +217,7 @@ app.get("/api/profile", async (req, res) => {
     const q = await pool.query(
       `SELECT u.display_name, u.avatar_url, u.popularity, u.profile_slug,
               l.id AS listing_id, l.price_bcash, l.status AS listing_status,
-              owner.display_name AS owner_name, owner.avatar_url AS owner_avatar_url,
+              owner.display_name AS owner_name, owner.avatar_url AS owner_avatar_url, owner.profile_slug AS owner_profile_slug,
               (owner.id = u.id) AS is_self_owner
        FROM game_users u
        LEFT JOIN LATERAL (
@@ -236,10 +236,11 @@ app.get("/api/profile", async (req, res) => {
       displayName: row.display_name,
       avatarUrl: row.avatar_url,
       profileSlug: row.profile_slug,
+      profileSlug: row.profile_slug,
       profileUrl: "/" + row.profile_slug,
       popularity: row.popularity,
       listing: row.listing_id ? { id: row.listing_id, priceBcash: row.price_bcash, status: row.listing_status } : null,
-      owner: row.owner_name ? { displayName: row.owner_name, avatarUrl: row.owner_avatar_url, isSelf: Boolean(row.is_self_owner) } : null
+      owner: row.owner_name ? { displayName: row.owner_name, avatarUrl: row.owner_avatar_url, profileSlug: row.owner_profile_slug, isSelf: Boolean(row.is_self_owner) } : null
     }});
   } catch (error) {
     console.error("[MARKETPLACE] Profile lookup failed:", error.message);
@@ -384,7 +385,7 @@ app.get("/api/collection", async (req, res) => {
   try {
     await ensureMarketProfiles();
     const q = await pool.query(
-      `SELECT u.id AS character_id, u.display_name, u.avatar_url,
+      `SELECT u.id AS character_id, u.display_name, u.avatar_url, u.profile_slug,
               latest.id AS listing_id, latest.price_bcash, latest.status,
               latest.owner_user_id
        FROM game_users u
