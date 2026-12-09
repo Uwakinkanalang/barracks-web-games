@@ -271,7 +271,45 @@
       const valueInfo = node("div");
       valueInfo.append(node("span", "", "Current market value"), node("strong", "", "₱ " + money(profile.listing?.priceBcash || 10000)));
       value.append(valueInfo);
+
       panel.append(main, value);
+
+      const aboutEditor = node("section", "about-editor");
+      aboutEditor.append(node("div", "about-editor-head", "About Me"));
+      aboutEditor.append(node("p", "profile-sub", "Tell other Barracks members a little about yourself. This appears on your public profile."));
+      const aboutInput = node("textarea", "about-input");
+      aboutInput.maxLength = 500;
+      aboutInput.placeholder = "Write something about yourself…";
+      aboutInput.value = profile.aboutMe || "";
+      const aboutFooter = node("div", "about-editor-footer");
+      const aboutCount = node("small", "about-count", aboutInput.value.length + "/500");
+      const aboutSave = node("button", "about-save", "Save About Me");
+      aboutSave.type = "button";
+      aboutInput.addEventListener("input", () => { aboutCount.textContent = aboutInput.value.length + "/500"; });
+      aboutSave.addEventListener("click", async () => {
+        aboutSave.disabled = true;
+        aboutSave.textContent = "Saving…";
+        try {
+          const saved = await fetch("/api/profile/about-me", {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ aboutMe: aboutInput.value })
+          });
+          const result = await saved.json();
+          if (!saved.ok) throw new Error(result.error || "Could not save About Me.");
+          profile.aboutMe = result.aboutMe;
+          aboutInput.value = result.aboutMe;
+          aboutCount.textContent = result.aboutMe.length + "/500";
+          toast("About Me saved.");
+        } catch (error) {
+          window.alert(error.message || "Could not save About Me.");
+        } finally {
+          aboutSave.disabled = false;
+          aboutSave.textContent = "Save About Me";
+        }
+      });
+      aboutFooter.append(aboutCount, aboutSave);
+      aboutEditor.append(aboutInput, aboutFooter);
+      panel.append(aboutEditor);
 
       if (ownerPanel) {
         ownerPanel.replaceChildren(node("div", "owner-kicker", "My owner"));
@@ -425,6 +463,12 @@
       identity.append(actions);
       hero.append(identity);
       page.append(top, hero);
+      if (String(profile.aboutMe || "").trim()) {
+        const aboutPanel = node("section", "public-profile-panel public-about-panel");
+        aboutPanel.append(node("h2", "", "About Me"));
+        aboutPanel.append(node("p", "public-about-text", profile.aboutMe));
+        page.append(aboutPanel);
+      }
 
       const columns = node("div", "public-profile-columns");
       const left = node("section", "public-profile-panel");
