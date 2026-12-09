@@ -169,6 +169,11 @@
     } catch { empty(target, "Activity could not be loaded."); }
   }
 
+  function showJoinBarracks(show) {
+    const notice = document.getElementById("joinBarracksNotice");
+    if (notice) notice.classList.toggle("show", Boolean(show));
+  }
+
   async function loadWallet() {
     if (!walletDisplay || !walletAmount) return;
     try {
@@ -179,7 +184,9 @@
       walletAmount.textContent = "Loading…";
       const response = await fetch("/api/wallet", { cache: "no-store" });
       const data = await response.json();
+      if (response.status === 403) { showJoinBarracks(true); throw new Error(data.error || "Join the Barracks Discord server."); }
       if (!response.ok) throw new Error(data.error || "wallet");
+      showJoinBarracks(false);
       if (!Number.isSafeInteger(Number(data.wallet)) || Number(data.wallet) < 0) throw new Error("Invalid wallet response");
       walletAmount.textContent = money(data.wallet);
       walletPrefix.hidden = false;
