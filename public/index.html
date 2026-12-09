@@ -23,7 +23,7 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 <body>
 <header><div class="wrap nav">
  <div class="brand"><div class="brandmark">♟</div><div>BARRACKS <small>FRIENDS MARKET</small></div></div>
- <nav class="navlinks"><button class="active" data-tab="market">Marketplace</button><button data-tab="collection">My Friends</button><button data-tab="activity">Activity</button></nav>
+ <nav class="navlinks"><button class="active" data-tab="market">Marketplace</button><button data-tab="collection">My Friends</button><button data-tab="activity">Activity</button><button data-tab="profile">My Profile</button></nav>
  <div style="display:flex;align-items:center;gap:8px"><button class="buy" id="authBtn" style="padding:10px 14px">Login with Discord</button><button class="iconbtn mobile" id="menuBtn">☰</button></div>
 </div></header>
 <main class="wrap">
@@ -40,11 +40,15 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
  <section id="market" class="section active">
   <div class="toolbar"><div><div class="eyebrow">Find your next friend</div><h2>Member Marketplace</h2><p>Only members who opt in can appear here.</p></div><div class="filters"><input class="search" id="search" placeholder="Search members…" aria-label="Search members"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="popular">Popular</button><button class="filter" data-filter="new">New</button></div></div>
   <div class="cards" id="marketCards"></div>
-  <div class="notice"><strong>Preview mode:</strong> Listings and balance below are sample data. Buying, selling, and passive earnings will activate after Discord login and secure bCash integration are connected. Participation is opt-in only.</div>
+  <div class="notice"><strong>Marketplace:</strong> Only members who choose to list themselves appear here. Listing profiles is active; purchases and bCash transfers will be enabled after the secure Barracks-Bot economy connection is completed.</div>
  </section>
  <section id="collection" class="section">
   <div class="toolbar"><div><div class="eyebrow">Your collection</div><h2>My Friends</h2><p>Members you have collected will appear here.</p></div></div>
   <div class="cards" id="collectionCards"><div class="empty">Your collection is empty in this preview.</div></div>
+ </section>
+ <section id="profile" class="section">
+  <div class="toolbar"><div><div class="eyebrow">Your game identity</div><h2>My Profile</h2><p>Choose whether to appear in the member marketplace.</p></div></div>
+  <div class="stat" id="profilePanel" style="max-width:620px;padding:22px"><p style="color:var(--muted)">Checking your Discord login…</p></div>
  </section>
  <section id="activity" class="section">
   <div class="toolbar"><div><div class="eyebrow">Your recent moves</div><h2>Activity</h2><p>Purchases, gifts, work rewards and market updates.</p></div></div>
@@ -93,4 +97,5 @@ authBtn.addEventListener("click",async()=>{
 });
 refreshAuth();
 </script>
+<script src="/market.js"></script>
 </body></html>
