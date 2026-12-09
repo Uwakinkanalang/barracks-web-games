@@ -265,7 +265,6 @@
       identity.append(node("h3", "profile-name", profile.displayName));
       const tags = node("div", "profile-tags");
       tags.append(node("span", "profile-tag", "♥ " + Number(profile.popularity || 0) + " POPULARITY"));
-      tags.append(node("span", "profile-tag", "MARKET MEMBER"));
       const clanLabel = profile.clan
         ? "⚔ " + (profile.clan.tag ? profile.clan.tag + " " : "") + profile.clan.name + " · " + profile.clan.role
         : "⚔ No clan";
