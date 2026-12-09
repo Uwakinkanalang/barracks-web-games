@@ -261,6 +261,7 @@ app.post("/api/listings", async (req, res) => {
   if (!session) return;
   if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
   const price = Number(req.body?.priceBcash);
+  const characterId = String(req.body?.characterId || session.sub);
   if (!Number.isSafeInteger(price) || price < 1 || price > 1000000000) {
     return res.status(400).json({ error: "Enter a listing price from ₱1 to ₱1,000,000,000." });
   }
@@ -269,11 +270,21 @@ app.post("/api/listings", async (req, res) => {
     await client.query("BEGIN");
     const user = await client.query(
       "SELECT id, display_name, avatar_url FROM game_users WHERE id = $1 FOR UPDATE",
-      [session.sub]
+      [characterId]
     );
     if (!user.rowCount) {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Game profile not found." });
+    }
+    if (String(characterId) !== String(session.sub)) {
+      const ownership = await client.query(
+        "SELECT owner_user_id, status FROM market_listings WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE",
+        [characterId]
+      );
+      if (!ownership.rowCount || String(ownership.rows[0].owner_user_id) !== String(session.sub) || ownership.rows[0].status !== "sold") {
+        await client.query("ROLLBACK");
+        return res.status(403).json({ error: "You can only list a member you currently own." });
+      }
     }
     const existing = await client.query(
       "SELECT id FROM market_listings WHERE user_id = $1 AND status = 'listed' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
@@ -296,7 +307,7 @@ app.post("/api/listings", async (req, res) => {
     } else {
       listing = await client.query(
         "INSERT INTO market_listings (user_id, owner_user_id, display_name, avatar_url, price_bcash) VALUES ($1, $2, $3, $4, $5) RETURNING id, price_bcash, status",
-        [session.sub, session.sub, user.rows[0].display_name, user.rows[0].avatar_url, price]
+        [characterId, session.sub, user.rows[0].display_name, user.rows[0].avatar_url, price]
       );
     }
     await client.query("COMMIT");
