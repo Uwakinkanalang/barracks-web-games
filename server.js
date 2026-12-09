@@ -245,6 +245,14 @@ app.post("/api/listings", async (req, res) => {
     );
     let listing;
     if (existing.rowCount) {
+      const pendingSale = await client.query(
+        "SELECT 1 FROM market_purchases WHERE listing_id = $1 AND status = 'pending' LIMIT 1",
+        [existing.rows[0].id]
+      );
+      if (pendingSale.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(409).json({ error: "Your listing is currently being purchased and cannot be changed." });
+      }
       listing = await client.query(
         "UPDATE market_listings SET display_name = $1, avatar_url = $2, price_bcash = $3, updated_at = now() WHERE id = $4 RETURNING id, price_bcash, status",
         [user.rows[0].display_name, user.rows[0].avatar_url, price, existing.rows[0].id]
@@ -271,9 +279,21 @@ app.delete("/api/listings/me", async (req, res) => {
   if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
   try {
     const result = await pool.query(
-      "UPDATE market_listings SET status = 'withdrawn', updated_at = now() WHERE user_id = $1 AND status = 'listed'",
+      `UPDATE market_listings l SET status = 'withdrawn', updated_at = now()
+       WHERE l.user_id = $1 AND l.status = 'listed'
+         AND NOT EXISTS (
+           SELECT 1 FROM market_purchases p
+           WHERE p.listing_id = l.id AND p.status = 'pending'
+         )`,
       [session.sub]
     );
+    if (!result.rowCount) {
+      const pending = await pool.query(
+        "SELECT 1 FROM market_listings l JOIN market_purchases p ON p.listing_id = l.id WHERE l.user_id = $1 AND l.status = 'listed' AND p.status = 'pending' LIMIT 1",
+        [session.sub]
+      );
+      if (pending.rowCount) return res.status(409).json({ error: "Your listing is currently being purchased and cannot be withdrawn." });
+    }
     res.json({ ok: true, withdrawn: result.rowCount });
   } catch {
     res.status(500).json({ error: "Could not withdraw your listing." });
