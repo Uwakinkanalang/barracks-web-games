@@ -342,12 +342,32 @@ app.post("/api/profiles/:slug/heart", async (req, res) => {
     if (!membership.response.ok) {
       return res.status(403).json({ error: "Join the Barracks Discord server to give profile hearts." });
     }
-    await pool.query(
-      "INSERT INTO profile_hearts (profile_user_id, giver_user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
-      [target.rows[0].id, session.sub]
-    );
-    const count = await pool.query("SELECT COUNT(*)::int AS popularity FROM profile_hearts WHERE profile_user_id = $1", [target.rows[0].id]);
-    res.json({ ok: true, hearted: true, popularity: Number(count.rows[0].popularity || 0) });
+    const profileUserId = target.rows[0].id;
+    const client = await pool.connect();
+    let hearted;
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT id FROM game_users WHERE id = $1 FOR UPDATE", [profileUserId]);
+      const removed = await client.query(
+        "DELETE FROM profile_hearts WHERE profile_user_id = $1 AND giver_user_id = $2 RETURNING profile_user_id",
+        [profileUserId, session.sub]
+      );
+      hearted = removed.rowCount === 0;
+      if (hearted) {
+        await client.query(
+          "INSERT INTO profile_hearts (profile_user_id, giver_user_id) VALUES ($1, $2)",
+          [profileUserId, session.sub]
+        );
+      }
+      const count = await client.query("SELECT COUNT(*)::int AS popularity FROM profile_hearts WHERE profile_user_id = $1", [profileUserId]);
+      await client.query("COMMIT");
+      res.json({ ok: true, hearted, popularity: Number(count.rows[0].popularity || 0) });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   } catch (error) {
     console.error("[MARKETPLACE] Profile heart failed:", error.message);
     res.status(500).json({ error: "Could not give this profile a heart." });
