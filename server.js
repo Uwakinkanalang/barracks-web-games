@@ -227,7 +227,7 @@ app.get("/api/collection", async (req, res) => {
   if (!session) return;
   try {
     const q = await pool.query(
-      \`SELECT u.id AS character_id, u.display_name, u.avatar_url,
+      `SELECT u.id AS character_id, u.display_name, u.avatar_url,
               latest.id AS listing_id, latest.price_bcash, latest.status,
               latest.owner_user_id
        FROM game_users u
@@ -237,7 +237,7 @@ app.get("/api/collection", async (req, res) => {
          ORDER BY created_at DESC, id DESC LIMIT 1
        ) latest ON true
        WHERE u.id = $1 OR latest.owner_user_id = $1
-       ORDER BY (u.id = $1) DESC, u.display_name ASC\`,
+       ORDER BY (u.id = $1) DESC, u.display_name ASC`,
       [session.sub]
     );
     res.json({ collection: q.rows.map(row => ({
@@ -568,14 +568,14 @@ app.get("/api/activity", async (req, res) => {
   if (!session) return;
   try {
     const q = await pool.query(
-      \`SELECT p.id, p.status, p.price_bcash, p.platform_fee_bcash, p.created_at,
+      `SELECT p.id, p.status, p.price_bcash, p.platform_fee_bcash, p.created_at,
               character.display_name AS character_name,
               CASE WHEN p.buyer_user_id = $1 THEN 'purchase' ELSE 'sale' END AS direction
        FROM market_purchases p
        JOIN market_listings l ON l.id = p.listing_id
        JOIN game_users character ON character.id = l.user_id
        WHERE p.buyer_user_id = $1 OR p.seller_user_id = $1
-       ORDER BY p.created_at DESC LIMIT 50\`,
+       ORDER BY p.created_at DESC LIMIT 50`,
       [session.sub]
     );
     res.json({ activity: q.rows.map(row => ({
