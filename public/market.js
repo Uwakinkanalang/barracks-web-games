@@ -509,7 +509,7 @@
   }
 
   
-  const pathSlug = decodeURIComponent(window.location.pathname.replace(/^\\/+|\\/+$/g, ""));
+  const pathSlug = decodeURIComponent(window.location.pathname.split("/").filter(Boolean).join("/"));
   const isPublicProfile = Boolean(pathSlug && pathSlug !== "friends-market" && !pathSlug.includes("/"));
   if (isPublicProfile) {
     loadPublicProfile(pathSlug);
