@@ -529,6 +529,7 @@ app.get("/api/marketplace", async (req, res) => {
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
     await ensureMarketProfiles();
+    const session = readSession(req);
     const q = await pool.query(
       `SELECT l.id, l.user_id AS character_user_id, l.owner_user_id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at,
               owner.display_name AS owner_name
@@ -536,15 +537,17 @@ app.get("/api/marketplace", async (req, res) => {
        JOIN game_users u ON u.id = l.user_id
        JOIN game_users owner ON owner.id = l.owner_user_id
        WHERE l.status = 'listed'
+         AND ($1::text IS NULL OR u.id::text <> $1)
          AND NOT EXISTS (
            SELECT 1 FROM market_purchases p
            WHERE p.listing_id = l.id AND p.status = 'pending'
          )
-       ORDER BY l.created_at DESC`
+       ORDER BY l.created_at DESC`,
+      [session?.sub ? String(session.sub) : null]
     );
-    const session = readSession(req);
     res.json({ listings: q.rows.map(({ owner_user_id, character_user_id, ...listing }) => ({ ...listing, isMine: Boolean(session && String(session.sub) === String(owner_user_id)), characterId: String(character_user_id) })) });
-  } catch {
+  } catch (error) {
+    console.error("[MARKETPLACE] Could not load marketplace:", error.message);
     res.status(500).json({ error: "Could not load marketplace." });
   }
 });
