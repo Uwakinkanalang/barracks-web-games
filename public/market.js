@@ -174,6 +174,11 @@
     if (notice) notice.classList.toggle("show", Boolean(show));
   }
 
+  function showJoinBarracks(show) {
+    const notice = document.getElementById("joinBarracksNotice");
+    if (notice) notice.classList.toggle("show", Boolean(show));
+  }
+
   async function loadWallet() {
     if (!walletDisplay || !walletAmount) return;
     try {
@@ -185,7 +190,9 @@
       const response = await fetch("/api/wallet", { cache: "no-store" });
       const data = await response.json();
       if (response.status === 403) { showJoinBarracks(true); throw new Error(data.error || "Join the Barracks Discord server."); }
+      if (response.status === 403) { showJoinBarracks(true); throw new Error(data.error || "Join the Barracks Discord server."); }
       if (!response.ok) throw new Error(data.error || "wallet");
+      showJoinBarracks(false);
       showJoinBarracks(false);
       if (!Number.isSafeInteger(Number(data.wallet)) || Number(data.wallet) < 0) throw new Error("Invalid wallet response");
       walletAmount.textContent = money(data.wallet);
