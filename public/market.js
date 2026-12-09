@@ -27,93 +27,130 @@
     return portrait;
   }
 
+  let marketPage = 1;
+  let marketTotalPages = 1;
+  let marketTotalCount = 0;
+  let marketRequest = 0;
+
   function renderListings() {
-    let listings = currentListings.filter(item => String(item.display_name || "").toLowerCase().includes(searchTerm));
-    if (activeFilter === "popular") listings.sort((a, b) => Number(b.popularity || 0) - Number(a.popularity || 0));
-    if (activeFilter === "new") listings.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     cards.replaceChildren();
-    if (!listings.length) {
-      empty(cards, currentListings.length ? "No members match your search." : "No Barracks members are registered yet.");
-      return;
-    }
-    for (const member of listings) {
-      const article = node("article", "member");
-      const body = node("div", "memberbody");
-      const top = node("div", "membertop");
-      top.append(node("h3", "", member.display_name || "Barracks Member"));
-      top.append(node("span", "status", member.purchasePending ? "PURCHASE PROCESSING" : member.isMine ? "YOU OWN THIS" : "AVAILABLE"));
-      const meta = node("div", "meta", "♥ " + Number(member.popularity || 0) + " popularity · Current owner: " + (member.owner_name || "Original owner"));
-      const bottom = node("div", "memberbottom");
-      bottom.append(node("span", "price", "₱ " + money(member.price_bcash)));
-      const button = node("button", "buy", member.isMine ? "Your friend" : "Make higher offer");
-      button.type = "button";
-      button.disabled = Boolean(member.isMine);
-      button.addEventListener("click", async () => {
-        const currentPrice = Number(member.price_bcash || 0);
-        const raw = window.prompt(
-          "Enter your offer for " + (member.display_name || "this member") +
-          ". It must be higher than ₱ " + money(currentPrice) + ".",
-          String(currentPrice + 1)
-        );
-        if (raw === null) return;
-        const offer = Number(raw);
-        if (!Number.isSafeInteger(offer) || offer <= currentPrice || offer > 1000000000) {
-          window.alert("Your offer must be a whole number higher than ₱ " + money(currentPrice) + ".");
-          return;
-        }
-        if (!window.confirm("Offer ₱ " + money(offer) + " for " + (member.display_name || "this member") +
-          "? Ownership transfers immediately and the current owner receives the full amount.")) return;
-        button.disabled = true;
-        try {
-          const response = await fetch("/api/marketplace/purchase", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ listingId: Number(member.id), offerBcash: offer })
-          });
-          const result = await response.json();
-          if (response.status === 202 || result.pending) {
-            toast(result.message || "Your transaction is being verified. Please retry shortly.");
-          } else if (!response.ok) {
-            throw new Error(result.error || "Your offer could not be completed.");
-          } else {
-            toast("You now own " + (member.display_name || "this friend") + "! The previous owner was paid ₱ " + money(offer) + ".");
+    if (!currentListings.length) {
+      empty(cards, searchTerm ? "No members match your search." : "No Barracks members are registered yet.");
+    } else {
+      for (const member of currentListings) {
+        const article = node("article", "member");
+        const body = node("div", "memberbody");
+        const top = node("div", "membertop");
+        top.append(node("h3", "", member.display_name || "Barracks Member"));
+        top.append(node("span", "status", member.purchasePending ? "PURCHASE PROCESSING" : member.isMine ? "YOU OWN THIS" : "AVAILABLE"));
+        const meta = node("div", "meta", "♥ " + Number(member.popularity || 0) + " popularity · Current owner: " + (member.owner_name || "Original owner"));
+        const bottom = node("div", "memberbottom");
+        bottom.append(node("span", "price", "₱ " + money(member.price_bcash)));
+        const button = node("button", "buy", member.isMine ? "Your friend" : "Make higher offer");
+        button.type = "button";
+        button.disabled = Boolean(member.isMine || member.purchasePending);
+        button.addEventListener("click", async () => {
+          const currentPrice = Number(member.price_bcash || 0);
+          const raw = window.prompt(
+            "Enter your offer for " + (member.display_name || "this member") +
+            ". It must be higher than ₱ " + money(currentPrice) + ".",
+            String(currentPrice + 1)
+          );
+          if (raw === null) return;
+          const offer = Number(raw);
+          if (!Number.isSafeInteger(offer) || offer <= currentPrice || offer > 1000000000) {
+            window.alert("Your offer must be a whole number higher than ₱ " + money(currentPrice) + ".");
+            return;
           }
-          await Promise.all([loadMarket(), loadWallet(), loadCollection(), loadActivity(), loadProfile()]);
-        } catch (error) {
-          window.alert(error.message || "Your offer could not be completed.");
-        } finally {
-          button.disabled = false;
-        }
-      });
-      bottom.append(button);
-      body.append(top, meta);
-      const profileLink = node("a", "public-profile-actions", "View profile ↗");
-      profileLink.href = "/" + encodeURIComponent(member.profile_slug || "");
-      profileLink.style.cssText = "display:inline-flex;margin:0 0 9px;color:var(--green);font-size:10px;text-decoration:none";
-      body.append(profileLink, bottom);
-      article.append(avatarFor(member.avatar_url, member.display_name), body);
-      cards.append(article);
+          if (!window.confirm("Offer ₱ " + money(offer) + " for " + (member.display_name || "this member") +
+            "? Ownership transfers immediately and the current owner receives the full amount.")) return;
+          button.disabled = true;
+          try {
+            const response = await fetch("/api/marketplace/purchase", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ listingId: Number(member.id), offerBcash: offer })
+            });
+            const result = await response.json();
+            if (response.status === 202 || result.pending) {
+              toast(result.message || "Your transaction is being verified. Please retry shortly.");
+            } else if (!response.ok) {
+              throw new Error(result.error || "Your offer could not be completed.");
+            } else {
+              toast("You now own " + (member.display_name || "this friend") + "! The previous owner was paid ₱ " + money(offer) + ".");
+            }
+            await Promise.all([loadMarket(), loadWallet(), loadCollection(), loadActivity(), loadProfile()]);
+          } catch (error) {
+            window.alert(error.message || "Your offer could not be completed.");
+          } finally {
+            button.disabled = false;
+          }
+        });
+        bottom.append(button);
+        body.append(top, meta);
+        const profileLink = node("a", "public-profile-actions", "View profile ↗");
+        profileLink.href = "/" + encodeURIComponent(member.profile_slug || "");
+        profileLink.style.cssText = "display:inline-flex;margin:0 0 9px;color:var(--green);font-size:10px;text-decoration:none";
+        body.append(profileLink, bottom);
+        article.append(avatarFor(member.avatar_url, member.display_name), body);
+        cards.append(article);
+      }
+    }
+    const pagination = document.getElementById("marketPagination");
+    if (!pagination) return;
+    pagination.replaceChildren();
+    if (marketTotalCount > 0) {
+      const summary = node("span", "market-page-summary",
+        "Showing " + ((marketPage - 1) * 20 + 1) + "–" + Math.min(marketPage * 20, marketTotalCount) +
+        " of " + money(marketTotalCount) + " members");
+      const controls = node("div", "market-page-controls");
+      const previous = node("button", "filter", "Previous");
+      previous.type = "button";
+      previous.disabled = marketPage <= 1;
+      previous.addEventListener("click", () => { marketPage--; loadMarket(); });
+      const pageLabel = node("span", "market-page-number", "Page " + marketPage + " of " + marketTotalPages);
+      const next = node("button", "filter", "Next");
+      next.type = "button";
+      next.disabled = marketPage >= marketTotalPages;
+      next.addEventListener("click", () => { marketPage++; loadMarket(); });
+      controls.append(previous, pageLabel, next);
+      pagination.append(summary, controls);
     }
   }
 
-  document.addEventListener("market-filter", event => { activeFilter = event.detail; renderListings(); });
-  document.addEventListener("market-search", event => { searchTerm = String(event.detail || "").toLowerCase().trim(); renderListings(); });
+  document.addEventListener("market-filter", event => {
+    activeFilter = event.detail;
+    marketPage = 1;
+    loadMarket();
+  });
+  document.addEventListener("market-search", event => {
+    searchTerm = String(event.detail || "").toLowerCase().trim();
+    marketPage = 1;
+    loadMarket();
+  });
 
   async function loadMarket() {
+    const requestId = ++marketRequest;
     try {
-      const response = await fetch("/api/marketplace", { cache: "no-store" });
+      const params = new URLSearchParams({ page: String(marketPage), search: searchTerm, sort: activeFilter });
+      const response = await fetch("/api/marketplace?" + params.toString(), { cache: "no-store" });
       if (!response.ok) throw new Error("marketplace");
       const data = await response.json();
+      if (requestId !== marketRequest) return;
       currentListings = Array.isArray(data.listings) ? data.listings : [];
+      const pagination = data.pagination || {};
+      marketPage = Number(pagination.page || marketPage);
+      marketTotalPages = Number(pagination.totalPages || 1);
+      marketTotalCount = Number(pagination.totalCount || 0);
       renderListings();
       const total = document.getElementById("marketCount");
-      if (total) total.textContent = money(currentListings.length);
+      if (total) total.textContent = money(marketTotalCount);
     } catch {
-      empty(cards, "The marketplace could not be loaded. Please refresh and try again.");
+      if (requestId === marketRequest) empty(cards, "The marketplace could not be loaded. Please refresh and try again.");
     }
   }
 
-  async function loadCollection() {
+    async function loadCollection() {
     const target = document.getElementById("collectionCards");
     if (!target) return;
     try {
