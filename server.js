@@ -525,6 +525,74 @@ app.get("/api/activity", async (req, res) => {
   }
 });
 
+
+app.get("/api/rankings", async (_req, res) => {
+  if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
+  try {
+    await ensureMarketProfiles();
+    const [valuable, highestSale, mostTraded, topOwners] = await Promise.all([
+      pool.query(`
+        WITH latest AS (
+          SELECT DISTINCT ON (user_id) user_id, price_bcash
+          FROM market_listings WHERE status = 'listed'
+          ORDER BY user_id, created_at DESC, id DESC
+        )
+        SELECT u.display_name, u.avatar_url, latest.price_bcash AS value
+        FROM latest JOIN game_users u ON u.id = latest.user_id
+        ORDER BY latest.price_bcash DESC, u.display_name ASC LIMIT 10
+      `),
+      pool.query(`
+        SELECT u.display_name, u.avatar_url, MAX(h.price_bcash) AS value, COUNT(*) AS trades
+        FROM ownership_history h
+        JOIN market_listings l ON l.id = h.listing_id
+        JOIN game_users u ON u.id = l.user_id
+        GROUP BY u.id, u.display_name, u.avatar_url
+        ORDER BY MAX(h.price_bcash) DESC, COUNT(*) DESC, u.display_name ASC LIMIT 10
+      `),
+      pool.query(`
+        SELECT u.display_name, u.avatar_url, COUNT(*) AS value
+        FROM ownership_history h
+        JOIN market_listings l ON l.id = h.listing_id
+        JOIN game_users u ON u.id = l.user_id
+        GROUP BY u.id, u.display_name, u.avatar_url
+        ORDER BY COUNT(*) DESC, u.display_name ASC LIMIT 10
+      `),
+      pool.query(`
+        WITH latest AS (
+          SELECT DISTINCT ON (user_id) user_id, owner_user_id, price_bcash
+          FROM market_listings WHERE status = 'listed'
+          ORDER BY user_id, created_at DESC, id DESC
+        )
+        SELECT owner.display_name, owner.avatar_url,
+               SUM(latest.price_bcash) AS value, COUNT(*) AS friends
+        FROM latest
+        JOIN game_users owner ON owner.id = latest.owner_user_id
+        WHERE latest.user_id <> latest.owner_user_id
+        GROUP BY owner.id, owner.display_name, owner.avatar_url
+        ORDER BY SUM(latest.price_bcash) DESC, COUNT(*) DESC, owner.display_name ASC LIMIT 10
+      `)
+    ]);
+    const rows = result => result.rows.map(row => ({
+      displayName: row.display_name,
+      avatarUrl: row.avatar_url,
+      value: Number(row.value || 0),
+      trades: row.trades === undefined ? undefined : Number(row.trades),
+      friends: row.friends === undefined ? undefined : Number(row.friends)
+    }));
+    res.json({
+      rankings: {
+        mostValuable: rows(valuable),
+        highestSale: rows(highestSale),
+        mostTraded: rows(mostTraded),
+        topOwners: rows(topOwners)
+      }
+    });
+  } catch (error) {
+    console.error("[MARKETPLACE] Rankings lookup failed:", error.message);
+    res.status(500).json({ error: "Could not load member rankings." });
+  }
+});
+
 app.get("/api/marketplace", async (req, res) => {
   if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
   try {
@@ -547,7 +615,7 @@ app.get("/api/marketplace", async (req, res) => {
       isMine: Boolean(session && String(session.discordId) === String(owner_discord_id)),
       purchasePending: Boolean(listing.purchase_pending),
       characterId: String(character_user_id)
-    })) });    res.json({ listings: q.rows.map(({ owner_user_id, character_user_id, ...listing }) => ({ ...listing, isMine: Boolean(session && String(session.sub) === String(owner_user_id)), characterId: String(character_user_id) })) });
+    })) });
   } catch (error) {
     console.error("[MARKETPLACE] Could not load marketplace:", error.message);
     res.status(500).json({ error: "Could not load marketplace." });
