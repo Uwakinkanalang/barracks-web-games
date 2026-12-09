@@ -61,16 +61,18 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
  <section id="profile" class="section">
   <div class="toolbar"><div><div class="eyebrow">Your game identity</div><h2>My Profile</h2><p>Your Barracks identity, current owner and collected members.</p></div></div>
   <div class="profile-layout">
-   <div class="profile-hero" id="profilePanel"><div class="profile-loading">Checking your Discord login…</div></div>
+   <div class="profile-left">
+    <div class="profile-hero" id="profilePanel"><div class="profile-loading">Checking your Discord login…</div></div>
+    <div class="profile-owned-panel" id="profileCommentsPanel" hidden>
+     <div class="profile-collection-head"><div><div class="eyebrow">Your profile activity</div><h3>Comments on My Profile</h3><p>See who has left you a message.</p></div><span class="collection-count" id="profileCommentsCount">0</span></div>
+     <div class="comment-list" id="profileCommentsList"><div class="empty">Loading comments…</div></div>
+    </div>
+   </div>
    <div class="profile-side">
     <div class="owner-card" id="myOwnerPanel"><div class="profile-loading">Loading owner…</div></div>
     <div class="profile-owned-panel">
      <div class="profile-collection-head"><div><div class="eyebrow">Your collection</div><h3>Members You Bought</h3><p>Members currently owned by you.</p></div><span class="collection-count" id="profileOwnedCount">0 MEMBERS</span></div>
      <div class="profile-owned-list" id="profileOwnedCards"><div class="empty">Loading your members…</div></div>
-    </div>
-    <div class="profile-owned-panel" id="profileCommentsPanel" hidden>
-     <div class="profile-collection-head"><div><div class="eyebrow">Your profile activity</div><h3>Comments on My Profile</h3><p>See who has left you a message.</p></div><span class="collection-count" id="profileCommentsCount">0</span></div>
-     <div class="comment-list" id="profileCommentsList"><div class="empty">Loading comments…</div></div>
     </div>
    </div>
   </div>
