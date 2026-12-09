@@ -41,7 +41,7 @@
       const button = node("button", "buy", listing.isMine ? "Your listing" : "Buy friend");
       button.type = "button"; button.disabled = Boolean(listing.isMine);
       button.addEventListener("click", async () => {
-        if (!window.confirm("Buy " + (listing.display_name || "this member") + " for ₱ " + money(listing.price_bcash) + "? A 20% market fee is deducted from the seller's proceeds.")) return;
+        if (!window.confirm("Buy " + (listing.display_name || "this member") + " for ₱ " + money(listing.price_bcash) + "? The seller receives the full listed price.")) return;
         button.disabled = true;
         try {
           const response = await fetch("/api/marketplace/purchase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listingId: Number(listing.id) }) });
@@ -194,7 +194,7 @@
       price.required = true;
       price.value = profile.listing ? profile.listing.priceBcash : "10000";
       price.style.width = "100%";
-      const help = node("p", "", "Listing is free. When another member buys you, 80% of the listed price goes to the current owner; 20% supports the market.");
+      const help = node("p", "", "Listing is free. When another member buys you, The current owner receives the full listed price when a sale is completed.");
       help.style.cssText = "color:var(--muted);font-size:11px";
       const actions = node("div");
       actions.style.cssText = "display:flex;gap:9px;flex-wrap:wrap;margin-top:14px";
