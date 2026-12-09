@@ -752,7 +752,7 @@ app.get("/api/marketplace", async (req, res) => {
     await ensureMarketProfiles();
     const session = readSession(req);
     const q = await pool.query(
-      `SELECT l.id, l.user_id AS character_user_id, l.owner_user_id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at,
+      `SELECT l.id, l.user_id AS character_user_id, l.owner_user_id, l.display_name, l.avatar_url, l.price_bcash, l.popularity, l.created_at, u.profile_slug,
               owner.display_name AS owner_name, owner.discord_id AS owner_discord_id,
               EXISTS (SELECT 1 FROM market_purchases p WHERE p.listing_id = l.id AND p.status = 'pending') AS purchase_pending
        FROM market_listings l
