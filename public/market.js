@@ -350,6 +350,37 @@
       aboutForm.append(aboutInput, aboutFooter);
       aboutEditor.append(aboutForm);
       panel.append(aboutEditor);
+      const musicEditor = node("section", "about-editor profile-music-editor");
+      const musicHead = node("div", "about-editor-head");
+      musicHead.append(node("strong", "", "Profile Music"));
+      musicEditor.append(musicHead);
+      musicEditor.append(node("p", "profile-sub", "Add one YouTube video or Spotify track, album, or playlist. Visitors press Play to listen."));
+      const musicInput = node("input");
+      musicInput.type = "url"; musicInput.className = "about-input";
+      musicInput.placeholder = "Paste a YouTube or Spotify link…";
+      musicInput.value = profile.music?.sourceUrl || ""; musicInput.maxLength = 500;
+      musicEditor.append(musicInput);
+      const musicActions = node("div", "about-editor-actions"); musicActions.style.marginTop = "10px";
+      const musicRemove = node("button", "about-cancel", "Remove"); musicRemove.type = "button";
+      const musicSave = node("button", "about-save", "Save Music"); musicSave.type = "button";
+      musicActions.append(musicRemove, musicSave); musicEditor.append(musicActions);
+      const musicHint = node("small", "profile-sub", profile.music ? "Current source: " + (profile.music.provider === "spotify" ? "Spotify" : "YouTube") : "No profile music selected.");
+      musicEditor.append(musicHint);
+      async function saveProfileMusic(url) {
+        musicSave.disabled = true; musicRemove.disabled = true; musicSave.textContent = "Saving…";
+        try {
+          const response = await fetch("/api/profile/music", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Could not save profile music.");
+          profile.music = result.music; musicInput.value = result.music?.sourceUrl || "";
+          musicHint.textContent = result.music ? "Current source: " + (result.music.provider === "spotify" ? "Spotify" : "YouTube") : "No profile music selected.";
+          toast(result.message || "Profile music updated.");
+        } catch (error) { window.alert(error.message || "Could not save profile music."); }
+        finally { musicSave.disabled = false; musicRemove.disabled = false; musicSave.textContent = "Save Music"; }
+      }
+      musicSave.addEventListener("click", () => saveProfileMusic(musicInput.value.trim()));
+      musicRemove.addEventListener("click", () => saveProfileMusic(""));
+      panel.append(musicEditor);
 
       if (ownerPanel) {
         ownerPanel.replaceChildren(node("div", "owner-kicker", "My owner"));
@@ -538,6 +569,21 @@
         if (last < content.length) aboutText.append(document.createTextNode(content.slice(last)));
         aboutPanel.append(aboutText);
         page.append(aboutPanel);
+      }
+      if (profile.music?.embedUrl) {
+        const musicPanel = node("section", "public-profile-panel public-music-panel");
+        musicPanel.append(node("h2", "", "🎵 Profile Music · " + (profile.music.provider === "spotify" ? "Spotify" : "YouTube")));
+        const frame = node("iframe", "profile-music-frame");
+        frame.src = profile.music.embedUrl;
+        frame.title = profile.displayName + "'s profile music";
+        frame.loading = "lazy";
+        frame.allow = "encrypted-media; fullscreen; picture-in-picture";
+        frame.referrerPolicy = "strict-origin-when-cross-origin";
+        frame.setAttribute("allowfullscreen", "");
+        frame.style.cssText = "display:block;width:100%;border:0;border-radius:12px;min-height:" + (profile.music.provider === "spotify" ? "152px" : "225px");
+        musicPanel.append(frame);
+        musicPanel.append(node("p", "profile-sub", "Press Play to listen. Playback is provided by " + (profile.music.provider === "spotify" ? "Spotify" : "YouTube") + "."));
+        page.append(musicPanel);
       }
 
       const columns = node("div", "public-profile-columns");
