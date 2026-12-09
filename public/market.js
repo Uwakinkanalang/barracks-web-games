@@ -1,6 +1,9 @@
 (() => {
   const cards = document.getElementById("marketCards");
   const panel = document.getElementById("profilePanel");
+  let currentListings = [];
+  let activeFilter = "all";
+  let searchTerm = "";
   const money = value => new Intl.NumberFormat("en-PH").format(Number(value || 0));
   const walletDisplay = document.getElementById("walletDisplay");
   const walletAmount = document.getElementById("walletAmount");
@@ -13,72 +16,42 @@
   const empty = (parent, message) => {
     parent.replaceChildren(node("div", "empty", message));
   };
+  function renderListings() {
+    let listings = currentListings.filter(item => String(item.display_name || "").toLowerCase().includes(searchTerm));
+    if (activeFilter === "popular") listings.sort((a,b) => Number(b.popularity || 0) - Number(a.popularity || 0));
+    if (activeFilter === "new") listings.sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+    cards.replaceChildren();
+    if (!listings.length) {
+      empty(cards, currentListings.length ? "No members match your search." : "No members have listed themselves yet. Be the first to join the market.");
+      return;
+    }
+    for (const listing of listings) {
+      const article = node("article", "member");
+      const portrait = node("div", "portrait");
+      if (listing.avatar_url) {
+        const img = node("img"); img.src = listing.avatar_url; img.alt = ""; img.width = 66; img.height = 66;
+        img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:18px"; portrait.append(img);
+      } else portrait.textContent = String(listing.display_name || "?").slice(0,1).toUpperCase();
+      const body = node("div", "memberbody"), top = node("div", "membertop");
+      top.append(node("h3", "", listing.display_name || "Barracks Member"), node("span", "status", "OPTED IN"));
+      const meta = node("div", "meta", "♥ " + Number(listing.popularity || 0) + " popularity");
+      const bottom = node("div", "memberbottom");
+      bottom.append(node("span", "price", "₱ " + money(listing.price_bcash)));
+      const button = node("button", "buy", listing.isMine ? "Your listing" : "View profile");
+      button.type = "button"; button.disabled = Boolean(listing.isMine);
+      button.addEventListener("click", () => window.alert((listing.display_name || "Member") + " · Profile details will be available here."));
+      bottom.append(button); body.append(top, meta, bottom); article.append(portrait, body); cards.append(article);
+    }
+  }
+  document.addEventListener("market-filter", event => { activeFilter = event.detail; renderListings(); });
+  document.addEventListener("market-search", event => { searchTerm = String(event.detail || "").toLowerCase().trim(); renderListings(); });
   async function loadMarket() {
     try {
       const response = await fetch("/api/marketplace");
       if (!response.ok) throw new Error("marketplace");
       const data = await response.json();
-      cards.replaceChildren();
-      if (!data.listings.length) {
-        empty(cards, "No members have listed themselves yet. Be the first to join the market.");
-        return;
-      }
-      for (const listing of data.listings) {
-        const article = node("article", "member");
-        const portrait = node("div", "portrait");
-        if (listing.avatar_url) {
-          const img = node("img");
-          img.src = listing.avatar_url;
-          img.alt = "";
-          img.width = 66;
-          img.height = 66;
-          img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:18px";
-          portrait.append(img);
-        } else {
-          portrait.textContent = String(listing.display_name || "?").slice(0, 1).toUpperCase();
-        }
-        const body = node("div", "memberbody");
-        const top = node("div", "membertop");
-        top.append(node("h3", "", listing.display_name || "Barracks Member"));
-        top.append(node("span", "status", "OPTED IN"));
-        const meta = node("div", "meta", "♥ " + Number(listing.popularity || 0) + " popularity");
-        const bottom = node("div", "memberbottom");
-        bottom.append(node("span", "price", "₱ " + money(listing.price_bcash)));
-        const buy = node("button", "buy", listing.isMine ? "Your listing" : "Buy member");
-        buy.type = "button";
-        buy.disabled = Boolean(listing.isMine);
-        buy.addEventListener("click", async () => {
-          const me = await fetch("/api/me");
-          if (!me.ok) { window.alert("Please sign in with Discord before buying."); return; }
-          if (!window.confirm("Buy " + (listing.display_name || "this member") + " for ₱" + money(listing.price_bcash) + "? The amount will be transferred from your Barracks wallet to the seller.")) return;
-          buy.disabled = true;
-          try {
-            const result = await fetch("/api/marketplace/purchase", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ listingId: Number(listing.id) })
-            });
-            const body = await result.json();
-            if (result.status === 202 || body.pending) {
-              window.alert(body.message || "Purchase is processing safely. Please retry shortly.");
-            } else if (!result.ok) {
-              throw new Error(body.error || "Purchase failed.");
-            } else {
-              window.alert("Purchase complete! ₱" + money(body.priceBcash) + " was transferred to the seller.");
-            }
-            await loadWallet();
-            await loadMarket();
-          } catch (error) {
-            window.alert(error.message || "Purchase could not be completed.");
-          } finally {
-            buy.disabled = false;
-          }
-        });
-        bottom.append(buy);
-        body.append(top, meta, bottom);
-        article.append(portrait, body);
-        cards.append(article);
-      }
+      currentListings = Array.isArray(data.listings) ? data.listings : [];
+      renderListings();
     } catch {
       empty(cards, "The marketplace could not be loaded. Please refresh and try again.");
     }
