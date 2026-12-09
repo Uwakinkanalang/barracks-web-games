@@ -219,12 +219,22 @@ async function ensureProfileHearts() {
   )`);
 }
 
+async function ensureProfileAboutMe() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS profile_about_me (
+    user_id bigint PRIMARY KEY REFERENCES game_users(id) ON DELETE CASCADE,
+    about_me text NOT NULL DEFAULT '',
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (char_length(about_me) <= 500)
+  )`);
+}
+
 app.get("/api/profile", async (req, res) => {
   const session = requireSession(req, res);
   if (!session) return;
   try {
     await ensureMarketProfiles();
     await ensureProfileHearts();
+    await ensureProfileAboutMe();
     const q = await pool.query(
       `SELECT u.display_name, u.avatar_url,
               (SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = u.id) AS popularity,
@@ -245,12 +255,14 @@ app.get("/api/profile", async (req, res) => {
     );
     if (!q.rowCount) return res.status(404).json({ error: "Game profile not found." });
     const row = q.rows[0];
+    const about = await pool.query("SELECT about_me FROM profile_about_me WHERE user_id = $1", [session.sub]);
     res.json({ profile: {
       displayName: row.display_name,
       avatarUrl: row.avatar_url,
       profileSlug: row.profile_slug,
       profileUrl: "/" + row.profile_slug,
       popularity: row.popularity,
+      aboutMe: about.rows[0]?.about_me || "",
       listing: row.listing_id ? { id: row.listing_id, priceBcash: row.price_bcash, status: row.listing_status } : null,
       owner: row.owner_name ? { displayName: row.owner_name, avatarUrl: row.owner_avatar_url, profileSlug: row.owner_profile_slug, isSelf: Boolean(row.is_self_owner) } : null
     }});
@@ -260,10 +272,33 @@ app.get("/api/profile", async (req, res) => {
   }
 });
 
+app.put("/api/profile/about-me", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!pool) return res.status(503).json({ error: "Database is not configured yet." });
+  const aboutMe = typeof req.body?.aboutMe === "string" ? req.body.aboutMe.trim() : null;
+  if (aboutMe === null) return res.status(400).json({ error: "About Me must be text." });
+  if (aboutMe.length > 500) return res.status(400).json({ error: "About Me must be 500 characters or fewer." });
+  try {
+    await ensureProfileAboutMe();
+    await pool.query(
+      `INSERT INTO profile_about_me (user_id, about_me, updated_at)
+       VALUES ($1, $2, now())
+       ON CONFLICT (user_id) DO UPDATE SET about_me = EXCLUDED.about_me, updated_at = now()`,
+      [session.sub, aboutMe]
+    );
+    res.json({ aboutMe, message: "About Me saved." });
+  } catch (error) {
+    console.error("[MARKETPLACE] About Me update failed:", error.message);
+    res.status(500).json({ error: "Could not save About Me." });
+  }
+});
+
 app.get("/api/profiles/:slug", async (req, res) => {
   try {
     await ensureMarketProfiles();
     await ensureProfileHearts();
+    await ensureProfileAboutMe();
     const viewer = readSession(req);
     const result = await pool.query(
       `SELECT u.id, u.display_name, u.avatar_url,
@@ -294,6 +329,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
       return res.status(404).json({ error: "Profile not found." });
     }
     const row = result.rows[0];
+    const about = await pool.query("SELECT about_me FROM profile_about_me WHERE user_id = $1", [row.id]);
     const owned = await pool.query(
       `SELECT u.display_name, u.avatar_url, latest.price_bcash, u.profile_slug
        FROM game_users u
@@ -310,6 +346,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
       displayName: row.display_name,
       avatarUrl: row.avatar_url,
       popularity: Number(row.popularity || 0),
+      aboutMe: about.rows[0]?.about_me || "",
       heartedByMe: Boolean(row.hearted_by_me),
       isOwnProfile: Boolean(row.is_own_profile),
       profileSlug: row.profile_slug,
