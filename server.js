@@ -127,7 +127,7 @@ app.post("/api/activity/friends", async (req, res) => {
   const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
   const friendIds = Array.isArray(req.body?.friendIds) ? req.body.friendIds : null;
   if (!accessToken || accessToken.length > 8192 || !friendIds || friendIds.length > 1000 ||
-      friendIds.some(id => typeof id !== "string" || !/^\\d{17,20}$/.test(id))) {
+      friendIds.some(id => typeof id !== "string" || !/^\d{17,20}$/.test(id))) {
     return res.status(400).json({ error: "Invalid Discord friends request." });
   }
   try {
