@@ -9,8 +9,9 @@ const PORT = process.env.PORT || 3000;
 const root = path.dirname(fileURLToPath(import.meta.url));
 app.disable("x-powered-by");
 app.use(express.json({ limit: "32kb" }));
-app.get("/", (req, res, next) => {
-  if (req.query.frame_id || req.query.instance_id) return res.sendFile(path.join(root, "public", "activity.html"));
+app.get("/", (_req, res, next) => next());
+app.use((req, res, next) => {
+  if (req.path === "/activity" || req.path === "/activity.html") return res.redirect(302, "/");
   next();
 });
 app.use(express.static(path.join(root, "public")));
@@ -213,7 +214,7 @@ app.post("/api/activity/friends", async (req, res) => {
   }
 });
 
-app.get("/activity", (_req, res) => res.sendFile(path.join(root, "public", "activity.html")));
+app.get("/activity", (_req, res) => res.redirect(302, "/"));
 
 app.get("/api/status", (_req, res) => res.json({
   game: "Barracks Friends Market",
