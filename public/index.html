@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111812">
+<title>Barracks Friends Market</title>
+<meta name="description" content="A social collection and trading game for Barracks members.">
+<style>
+:root{color-scheme:dark;--bg:#0e140f;--panel:#172019;--panel2:#1d2a20;--line:#304034;--text:#edf5ee;--muted:#9aaa9d;--green:#b9f477;--green2:#8ec653;--gold:#f4cc70;--red:#ff8275;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -10%,#2b402c 0,transparent 34%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}button,input{font:inherit}button{cursor:pointer}.wrap{width:min(1180px,calc(100% - 34px));margin:auto}
+header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop-filter:blur(14px);position:sticky;top:0;z-index:10}.nav{height:100%;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:11px;font-weight:950;letter-spacing:-.5px}.brandmark{width:40px;height:40px;border-radius:13px;background:var(--green);color:#152014;display:grid;place-items:center;font-size:21px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:2px;font-weight:850;margin-top:-3px}.navlinks{display:flex;gap:6px}.navlinks button,.iconbtn{border:0;background:transparent;color:var(--muted);padding:10px 13px;border-radius:11px;font-weight:750}.navlinks button.active,.navlinks button:hover{background:#203025;color:var(--green)}.wallet{display:flex;align-items:center;gap:8px;background:#202d22;border:1px solid #3b513a;border-radius:12px;padding:8px 12px;font-weight:900;color:var(--green)}.mobile{display:none}
+.hero{padding:46px 0 24px;display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:stretch}.eyebrow{color:var(--green);font-size:10px;font-weight:950;letter-spacing:2.4px;text-transform:uppercase}.hero h1{font-size:clamp(36px,5vw,58px);line-height:1;letter-spacing:-3px;margin:13px 0}.hero h1 span{color:var(--green)}.hero p{color:var(--muted);max-width:590px;margin:0}.heroart{border:1px solid #40543f;border-radius:23px;background:linear-gradient(145deg,#2a422c,#172219 70%);position:relative;overflow:hidden;min-height:220px;display:grid;place-items:center}.heroart:before,.heroart:after{content:"";position:absolute;border:1px solid #8caf6240;border-radius:50%;width:270px;height:270px}.heroart:after{width:190px;height:190px}.avatars{display:flex;align-items:center;z-index:1}.avatar{width:82px;height:82px;border-radius:24px;border:3px solid #d5f5b1;background:linear-gradient(145deg,#d7edb8,#7eaa66);display:grid;place-items:center;font-size:39px;box-shadow:0 15px 28px #0006;margin-left:-12px}.avatar:first-child{margin:0;transform:rotate(-8deg)}.avatar:nth-child(2){transform:translateY(-12px);background:linear-gradient(145deg,#f4dca8,#bc8c5c)}.avatar:nth-child(3){transform:rotate(8deg);background:linear-gradient(145deg,#c5d9f4,#7897c1)}.floatlabel{position:absolute;padding:8px 11px;border-radius:11px;background:#0c140fee;border:1px solid #465942;font-size:10px;font-weight:900;letter-spacing:.8px}.fl1{top:18px;left:18px;color:var(--green)}.fl2{bottom:18px;right:18px;color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:4px 0 28px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px 16px}.stat strong{font-size:23px;display:block;letter-spacing:-.7px}.stat span{font-size:11px;color:var(--muted)}
+.toolbar{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:20px 0 15px}.toolbar h2{font-size:25px;letter-spacing:-1px;margin:3px 0}.toolbar p{color:var(--muted);font-size:12px;margin:0}.filters{display:flex;gap:8px;flex-wrap:wrap}.search{background:#141e17;border:1px solid var(--line);border-radius:11px;padding:10px 12px;color:var(--text);min-width:210px;outline:none}.search:focus{border-color:var(--green)}.filter{border:1px solid var(--line);background:#172119;color:var(--muted);padding:9px 12px;border-radius:10px;font-size:12px;font-weight:800}.filter.active{background:#263b27;border-color:#5b7a4e;color:var(--green)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.member{background:linear-gradient(145deg,#1b281e,#141d16);border:1px solid var(--line);border-radius:17px;padding:16px;display:flex;gap:13px;min-width:0;transition:.18s}.member:hover{transform:translateY(-2px);border-color:#637e54}.portrait{width:66px;height:66px;flex:0 0 66px;border-radius:19px;display:grid;place-items:center;font-size:32px;background:linear-gradient(145deg,#d4edb6,#80a66c);border:1px solid #a4cb83}.portrait.p2{background:linear-gradient(145deg,#f4dfb5,#bc9164)}.portrait.p3{background:linear-gradient(145deg,#c6dafa,#829ec5)}.portrait.p4{background:linear-gradient(145deg,#e9c6e9,#b384bd)}.portrait.p5{background:linear-gradient(145deg,#f4d4b9,#d58f73)}.portrait.p6{background:linear-gradient(145deg,#c8e8df,#72a99a)}.memberbody{min-width:0;flex:1}.membertop{display:flex;justify-content:space-between;align-items:center;gap:7px}.member h3{font-size:14px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status{font-size:9px;font-weight:900;color:var(--green);background:#263b28;border-radius:30px;padding:4px 7px;white-space:nowrap}.meta{color:var(--muted);font-size:10px;margin:4px 0 10px}.memberbottom{display:flex;align-items:center;justify-content:space-between;gap:8px}.price{font-weight:950;color:var(--gold);font-size:14px}.buy{background:var(--green);color:#172014;border:0;border-radius:9px;padding:7px 11px;font-size:11px;font-weight:950}.buy:hover{background:#d0ff9b}.buy:disabled{opacity:.45;cursor:not-allowed}
+.notice{margin:18px 0 30px;background:#17231a;border:1px solid #3a5039;border-radius:14px;padding:13px 15px;color:var(--muted);font-size:11px}.notice strong{color:var(--green)}.section{display:none}.section.active{display:block}.empty{grid-column:1/-1;padding:30px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:15px}.footer{border-top:1px solid #29372c;color:var(--muted);font-size:11px;padding:24px 0 35px;margin-top:38px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:#e3f7d0;color:#172014;padding:11px 16px;border-radius:12px;font-weight:850;font-size:12px;box-shadow:0 12px 35px #0008;opacity:0;pointer-events:none;transition:.2s;z-index:30}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:850px){.hero{grid-template-columns:1fr}.heroart{min-height:190px}.cards{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:580px){.wrap{width:min(100% - 24px,1180px)}header{height:64px}.navlinks{display:none}.mobile{display:block}.wallet{font-size:11px;padding:7px 9px}.hero{padding-top:30px}.hero h1{letter-spacing:-2px}.cards{grid-template-columns:1fr}.toolbar{align-items:flex-start;flex-direction:column}.filters{width:100%}.search{flex:1;min-width:0;width:100%}.stat strong{font-size:20px}.member{padding:13px}.footer{flex-direction:column}}
+</style>
+<meta name="robots" content="noindex"></head>
+<body>
+<header><div class="wrap nav">
+ <div class="brand"><div class="brandmark">♟</div><div>BARRACKS <small>FRIENDS MARKET</small></div></div>
+ <nav class="navlinks"><button class="active" data-tab="market">Marketplace</button><button data-tab="collection">My Friends</button><button data-tab="activity">Activity</button></nav>
+ <div style="display:flex;align-items:center;gap:8px"><div class="wallet">₱ <span id="balance">250,000</span> <small>BCASH</small></div><button class="iconbtn mobile" id="menuBtn">☰</button></div>
+</div></header>
+<main class="wrap">
+ <section class="hero">
+  <div><div class="eyebrow">A Barracks social game</div><h1>Meet. Collect.<br><span>Make friends.</span></h1><p>Discover Barracks members, build your collection, and climb the Friends Market rankings. Your next favorite teammate might be one listing away.</p></div>
+  <div class="heroart"><div class="floatlabel fl1">✦ COMMUNITY MARKET</div><div class="avatars"><div class="avatar">🧑🏻‍🚀</div><div class="avatar">👩🏽‍🎤</div><div class="avatar">🧑🏼‍🎨</div></div><div class="floatlabel fl2">♥ FRIENDS FOREVER</div></div>
+ </section>
+ <div class="stats">
+  <div class="stat"><strong id="ownedCount">0 / 10</strong><span>Friends owned</span></div>
+  <div class="stat"><strong>₱ 0</strong><span>Passive earnings today</span></div>
+  <div class="stat"><strong># —</strong><span>Owner ranking</span></div>
+  <div class="stat"><strong>0</strong><span>Friends in collection</span></div>
+ </div>
+ <section id="market" class="section active">
+  <div class="toolbar"><div><div class="eyebrow">Find your next friend</div><h2>Member Marketplace</h2><p>Only members who opt in can appear here.</p></div><div class="filters"><input class="search" id="search" placeholder="Search members…" aria-label="Search members"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="popular">Popular</button><button class="filter" data-filter="new">New</button></div></div>
+  <div class="cards" id="marketCards"></div>
+  <div class="notice"><strong>Preview mode:</strong> Listings and balance below are sample data. Buying, selling, and passive earnings will activate after Discord login and secure bCash integration are connected. Participation is opt-in only.</div>
+ </section>
+ <section id="collection" class="section">
+  <div class="toolbar"><div><div class="eyebrow">Your collection</div><h2>My Friends</h2><p>Members you have collected will appear here.</p></div></div>
+  <div class="cards" id="collectionCards"><div class="empty">Your collection is empty in this preview.</div></div>
+ </section>
+ <section id="activity" class="section">
+  <div class="toolbar"><div><div class="eyebrow">Your recent moves</div><h2>Activity</h2><p>Purchases, gifts, work rewards and market updates.</p></div></div>
+  <div class="panel" style="color:var(--muted);font-size:13px">No activity yet. Your verified game history will appear here after account connection.</div>
+ </section>
+</main>
+<footer class="wrap footer"><span>© Barracks Friends Market · Community game</span><span>Voluntary participation · Fair play · Secure bCash transactions</span></footer>
+<div class="toast" id="toast"></div>
+<script>
+const members=[
+ {id:1,name:"PixelPilot",tag:"@pixelpilot",value:25000,pop:120,emoji:"🧑🏻‍🚀",tone:"",kind:"popular"},
+ {id:2,name:"LunaFox",tag:"@lunafox",value:18000,pop:98,emoji:"👩🏽‍🎤",tone:"p2",kind:"new"},
+ {id:3,name:"ShadowByte",tag:"@shadowbyte",value:32000,pop:156,emoji:"🧑🏼‍🎨",tone:"p3",kind:"popular"},
+ {id:4,name:"MochiBear",tag:"@mochibear",value:12500,pop:76,emoji:"🐻",tone:"p4",kind:"new"},
+ {id:5,name:"NovaRider",tag:"@novarider",value:21500,pop:111,emoji:"🧑🏽‍🚀",tone:"p5",kind:"popular"},
+ {id:6,name:"Minty",tag:"@minty",value:9500,pop:62,emoji:"🐸",tone:"p6",kind:"new"}
+];
+let owned=[];let filter="all";
+const money=n=>new Intl.NumberFormat("en-PH").format(n);
+function card(m){return '<article class="member"><div class="portrait '+m.tone+'">'+m.emoji+'</div><div class="memberbody"><div class="membertop"><h3>'+m.name+'</h3><span class="status">OPTED IN</span></div><div class="meta">'+m.tag+' · ♥ '+m.pop+' popularity</div><div class="memberbottom"><span class="price">₱ '+money(m.value)+'</span><button class="buy" data-preview="'+m.id+'">View profile</button></div></div></article>'}
+function render(){let q=document.getElementById("search").value.toLowerCase();let list=members.filter(m=>(filter==="all"||m.kind===filter)&&(m.name.toLowerCase().includes(q)||m.tag.includes(q)));document.getElementById("marketCards").innerHTML=list.length?list.map(card).join(""):'<div class="empty">No members match your search.</div>';document.getElementById("collectionCards").innerHTML=owned.length?owned.map(card).join(""):'<div class="empty">Your collection is empty in this preview.</div>';document.getElementById("ownedCount").textContent=owned.length+" / 10";}
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));}));
+document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));render()}));
+document.getElementById("search").addEventListener("input",render);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-preview]");if(b){const m=members.find(x=>x.id===Number(b.dataset.preview));toast(m.name+" · Preview listing. Discord login is not connected yet.");}});
+document.getElementById("menuBtn").addEventListener("click",()=>toast("Use the Marketplace, My Friends and Activity tabs on desktop. Mobile navigation is being refined."));
+render();
+</script>
+</body></html>
