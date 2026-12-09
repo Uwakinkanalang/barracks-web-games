@@ -466,6 +466,42 @@ async function ensureProfileHearts() {
   )`);
 }
 
+
+async function ensureProfileMusic() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS profile_music (
+    user_id bigint PRIMARY KEY REFERENCES game_users(id) ON DELETE CASCADE,
+    provider text NOT NULL CHECK (provider IN ('youtube', 'spotify')),
+    source_url text NOT NULL,
+    embed_url text NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`);
+}
+function parseProfileMusicUrl(value) {
+  if (typeof value !== "string" || value.length > 500) return null;
+  let parsed;
+  try { parsed = new URL(value.trim()); } catch { return null; }
+  if (parsed.protocol !== "https:") return null;
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  if (["youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"].includes(host)) {
+    let videoId = "";
+    if (host === "youtu.be") videoId = parsed.pathname.split("/").filter(Boolean)[0] || "";
+    else if (parsed.pathname === "/watch") videoId = parsed.searchParams.get("v") || "";
+    else {
+      const match = parsed.pathname.match(/^\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})/);
+      if (match) videoId = match[1];
+    }
+    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+    return { provider: "youtube", sourceUrl: parsed.href, embedUrl: "https://www.youtube-nocookie.com/embed/" + videoId + "?playsinline=1" };
+  }
+  if (host === "open.spotify.com") {
+    const match = parsed.pathname.match(/^\/(?:intl-[a-z]{2}\/)?(track|album|playlist)\/([A-Za-z0-9]{22})\/?$/i);
+    if (!match) return null;
+    const kind = match[1].toLowerCase(), id = match[2];
+    return { provider: "spotify", sourceUrl: "https://open.spotify.com/" + kind + "/" + id, embedUrl: "https://open.spotify.com/embed/" + kind + "/" + id + "?utm_source=generator" };
+  }
+  return null;
+}
+
 async function ensureProfileAboutMe() {
   await pool.query(`CREATE TABLE IF NOT EXISTS profile_about_me (
     user_id bigint PRIMARY KEY REFERENCES game_users(id) ON DELETE CASCADE,
@@ -498,6 +534,7 @@ app.get("/api/profile", async (req, res) => {
     await ensureMarketProfiles();
     await ensureProfileHearts();
     await ensureProfileAboutMe();
+    await ensureProfileMusic();
     const q = await pool.query(
       `SELECT u.display_name, u.avatar_url,
               (SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = u.id) AS popularity,
@@ -519,6 +556,7 @@ app.get("/api/profile", async (req, res) => {
     if (!q.rowCount) return res.status(404).json({ error: "Game profile not found." });
     const row = q.rows[0];
     const about = await pool.query("SELECT about_me FROM profile_about_me WHERE user_id = $1", [session.sub]);
+    const music = await pool.query("SELECT provider, source_url, embed_url FROM profile_music WHERE user_id = $1", [session.sub]);
     const clan = await getBarracksClan(session.discordId);
     res.json({ profile: {
       displayName: row.display_name,
@@ -527,6 +565,7 @@ app.get("/api/profile", async (req, res) => {
       profileUrl: "/" + row.profile_slug,
       popularity: row.popularity,
       aboutMe: about.rows[0]?.about_me || "",
+      music: music.rows[0] ? { provider: music.rows[0].provider, sourceUrl: music.rows[0].source_url, embedUrl: music.rows[0].embed_url } : null,
       clan,
       listing: row.listing_id ? { id: row.listing_id, priceBcash: row.price_bcash, status: row.listing_status } : null,
       owner: row.owner_name ? { displayName: row.owner_name, avatarUrl: row.owner_avatar_url, profileSlug: row.owner_profile_slug, isSelf: Boolean(row.is_self_owner) } : null
@@ -559,11 +598,39 @@ app.put("/api/profile/about-me", async (req, res) => {
   }
 });
 
+
+app.put("/api/profile/music", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  const rawUrl = typeof req.body?.url === "string" ? req.body.url.trim() : "";
+  try {
+    await ensureProfileMusic();
+    if (!rawUrl) {
+      await pool.query("DELETE FROM profile_music WHERE user_id = $1", [session.sub]);
+      return res.json({ ok: true, music: null, message: "Profile music removed." });
+    }
+    const music = parseProfileMusicUrl(rawUrl);
+    if (!music) return res.status(400).json({ error: "Paste a valid YouTube video or Spotify track, album, or playlist link." });
+    await pool.query(
+      `INSERT INTO profile_music (user_id, provider, source_url, embed_url, updated_at)
+       VALUES ($1, $2, $3, $4, now())
+       ON CONFLICT (user_id) DO UPDATE SET provider = EXCLUDED.provider, source_url = EXCLUDED.source_url, embed_url = EXCLUDED.embed_url, updated_at = now()`,
+      [session.sub, music.provider, music.sourceUrl, music.embedUrl]
+    );
+    res.json({ ok: true, music, message: "Profile music saved." });
+  } catch (error) {
+    console.error("[MARKETPLACE] Profile music update failed:", error.message);
+    res.status(500).json({ error: "Could not save profile music." });
+  }
+});
+
 app.get("/api/profiles/:slug", async (req, res) => {
   try {
     await ensureMarketProfiles();
     await ensureProfileHearts();
     await ensureProfileAboutMe();
+    await ensureProfileMusic();
     const viewer = readSession(req);
     const result = await pool.query(
       `SELECT u.id, u.discord_id, u.display_name, u.avatar_url,
@@ -595,6 +662,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
     }
     const row = result.rows[0];
     const about = await pool.query("SELECT about_me FROM profile_about_me WHERE user_id = $1", [row.id]);
+    const music = await pool.query("SELECT provider, source_url, embed_url FROM profile_music WHERE user_id = $1", [row.id]);
     const clan = await getBarracksClan(row.discord_id);
     const owned = await pool.query(
       `SELECT u.display_name, u.avatar_url, latest.price_bcash, u.profile_slug
@@ -613,6 +681,7 @@ app.get("/api/profiles/:slug", async (req, res) => {
       avatarUrl: row.avatar_url,
       popularity: Number(row.popularity || 0),
       aboutMe: about.rows[0]?.about_me || "",
+      music: music.rows[0] ? { provider: music.rows[0].provider, sourceUrl: music.rows[0].source_url, embedUrl: music.rows[0].embed_url } : null,
       clan,
       heartedByMe: Boolean(row.hearted_by_me),
       isOwnProfile: Boolean(row.is_own_profile),
