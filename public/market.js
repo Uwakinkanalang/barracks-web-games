@@ -38,9 +38,21 @@
       const meta = node("div", "meta", "♥ " + Number(listing.popularity || 0) + " popularity");
       const bottom = node("div", "memberbottom");
       bottom.append(node("span", "price", "₱ " + money(listing.price_bcash)));
-      const button = node("button", "buy", listing.isMine ? "Your listing" : "View profile");
+      const button = node("button", "buy", listing.isMine ? "Your listing" : "Buy friend");
       button.type = "button"; button.disabled = Boolean(listing.isMine);
-      button.addEventListener("click", () => window.alert((listing.display_name || "Member") + " · Profile details will be available here."));
+      button.addEventListener("click", async () => {
+        if (!window.confirm("Buy " + (listing.display_name || "this member") + " for ₱ " + money(listing.price_bcash) + "? A 20% market fee is deducted from the seller's proceeds.")) return;
+        button.disabled = true;
+        try {
+          const response = await fetch("/api/marketplace/purchase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ listingId: Number(listing.id) }) });
+          const result = await response.json();
+          if (response.status === 202 || result.pending) toast(result.message || "Purchase is being verified. Retry shortly.");
+          else if (!response.ok) throw new Error(result.error || "Purchase could not be completed.");
+          else toast("You now own " + (listing.display_name || "this friend") + "!");
+          await Promise.all([loadMarket(), loadWallet(), loadCollection(), loadActivity()]);
+        } catch (error) { window.alert(error.message || "Purchase could not be completed."); }
+        finally { button.disabled = false; }
+      });
       bottom.append(button); body.append(top, meta, bottom); article.append(portrait, body); cards.append(article);
     }
   }
@@ -57,6 +69,80 @@
       empty(cards, "The marketplace could not be loaded. Please refresh and try again.");
     }
   }
+  async function loadCollection() {
+    const target = document.getElementById("collectionCards");
+    if (!target) return;
+    try {
+      const response = await fetch("/api/collection", { cache: "no-store" });
+      if (!response.ok) throw new Error("collection");
+      const data = await response.json();
+      target.replaceChildren();
+      const items = Array.isArray(data.collection) ? data.collection : [];
+      if (!items.length) { empty(target, "Sign in to start your collection."); return; }
+      for (const item of items) {
+        const article = node("article", "member");
+        const portrait = node("div", "portrait");
+        if (item.avatarUrl) {
+          const img = node("img"); img.src = item.avatarUrl; img.alt = ""; img.width = 66; img.height = 66;
+          img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:18px"; portrait.append(img);
+        } else portrait.textContent = String(item.displayName || "?").slice(0,1).toUpperCase();
+        const body = node("div", "memberbody"), top = node("div", "membertop");
+        top.append(node("h3", "", item.displayName), node("span", "status", item.isSelf ? "YOU" : (item.isListed ? "FOR SALE" : "OWNED")));
+        const meta = node("div", "meta", item.isSelf ? "Your game profile" : "In your collection");
+        const bottom = node("div", "memberbottom");
+        bottom.append(node("span", "price", item.isListed ? "₱ " + money(item.priceBcash) : "Not listed"));
+        if (!item.isSelf && !item.isListed) {
+          const list = node("button", "buy", "List for sale");
+          list.addEventListener("click", async () => {
+            const raw = window.prompt("Set a selling price in bCash:", "10000");
+            if (raw === null) return;
+            const price = Number(raw);
+            if (!Number.isSafeInteger(price) || price < 1) { window.alert("Enter a valid whole-number price."); return; }
+            list.disabled = true;
+            try {
+              const result = await fetch("/api/listings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ characterId: item.characterId, priceBcash: price }) });
+              const payload = await result.json();
+              if (!result.ok) throw new Error(payload.error || "Could not list this friend.");
+              toast("Your friend is now listed in the market.");
+              await Promise.all([loadCollection(), loadMarket()]);
+            } catch (error) { window.alert(error.message); }
+            finally { list.disabled = false; }
+          });
+          bottom.append(list);
+        }
+        body.append(top, meta, bottom); article.append(portrait, body); target.append(article);
+      }
+      const count = document.getElementById("ownedCount");
+      if (count) count.textContent = items.length + " / 10";
+    } catch { empty(target, "Your collection could not be loaded. Sign in and refresh."); }
+  }
+  async function loadActivity() {
+    const section = document.getElementById("activity");
+    if (!section) return;
+    let target = document.getElementById("activityList");
+    if (!target) {
+      target = node("div", "cards"); target.id = "activityList";
+      const placeholder = section.querySelector(".panel");
+      if (placeholder) placeholder.replaceWith(target); else section.append(target);
+    }
+    try {
+      const response = await fetch("/api/activity", { cache: "no-store" });
+      if (!response.ok) throw new Error("activity");
+      const data = await response.json();
+      target.replaceChildren();
+      const items = Array.isArray(data.activity) ? data.activity : [];
+      if (!items.length) { empty(target, "No marketplace activity yet."); return; }
+      for (const item of items) {
+        const card = node("article", "member"), body = node("div", "memberbody");
+        body.append(node("h3", "", (item.direction === "purchase" ? "Purchased " : "Sold ") + item.characterName));
+        body.append(node("div", "meta", new Date(item.createdAt).toLocaleString()));
+        body.append(node("div", "price", "₱ " + money(item.amount) + (item.direction === "sale" ? " · Fee ₱ " + money(item.fee) : "")));
+        body.append(node("span", "status", String(item.status).toUpperCase()));
+        card.append(body); target.append(card);
+      }
+    } catch { empty(target, "Activity could not be loaded."); }
+  }
+
   async function loadWallet() {
     if (!walletDisplay || !walletAmount) return;
     try {
@@ -162,6 +248,10 @@
   loadMarket();
   loadProfile();
   loadWallet();
+  loadCollection();
+  loadActivity();
+  document.querySelectorAll('[data-tab="collection"]').forEach(button => button.addEventListener("click", loadCollection));
+  document.querySelectorAll('[data-tab="activity"]').forEach(button => button.addEventListener("click", loadActivity));
   document.querySelectorAll('[data-tab="profile"]').forEach(button => {
     button.addEventListener("click", loadProfile);
   });
