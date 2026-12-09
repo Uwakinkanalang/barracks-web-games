@@ -498,7 +498,7 @@
         const aboutPanel = node("section", "public-profile-panel public-about-panel");
         aboutPanel.append(node("h2", "", "About Me"));
         const aboutText = node("p", "public-about-text");
-        const urlPattern = /(https?:\\/\\/[^\\s<]+|www\\.[^\\s<]+)/gi;
+        const urlPattern = /(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi;
         const content = String(profile.aboutMe);
         let last = 0;
         for (const match of content.matchAll(urlPattern)) {
@@ -510,7 +510,7 @@
             trailing = rawUrl.slice(-1) + trailing;
             rawUrl = rawUrl.slice(0, -1);
           }
-          const href = /^https?:\\/\\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
+          const href = /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://" + rawUrl;
           try {
             const parsed = new URL(href);
             if (parsed.protocol === "http:" || parsed.protocol === "https:") {
