@@ -88,7 +88,8 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 <div class="toast" id="toast"></div>
 <script>
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));}));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{if(window.location.pathname!=="/"&&window.location.pathname!=="/index.html"){window.location.assign("/?tab="+encodeURIComponent(b.dataset.tab));return;}document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));}));
+const requestedTab=new URLSearchParams(window.location.search).get("tab");if(requestedTab&&document.querySelector("[data-tab=\""+requestedTab+"\"]")){document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===requestedTab));document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===requestedTab));}
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));document.dispatchEvent(new CustomEvent("market-filter",{detail:b.dataset.filter}));}));
 document.getElementById("search").addEventListener("input",e=>document.dispatchEvent(new CustomEvent("market-search",{detail:e.target.value})));
 document.getElementById("menuBtn").addEventListener("click",()=>toast("Use the navigation tabs to explore the market."));
