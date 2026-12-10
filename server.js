@@ -466,10 +466,15 @@ async function ensureMarketProfiles() {
   await ensureProfileHearts();
   await pool.query("ALTER TABLE market_listings ADD COLUMN IF NOT EXISTS popularity_count_applied integer");
   await pool.query(`UPDATE market_listings l
-    SET popularity_count_applied = (
-      SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = l.user_id
-    )
-    WHERE popularity_count_applied IS NULL`);
+    SET popularity_count_applied = x.popularity,
+        price_bcash = GREATEST(1000, FLOOR(l.price_bcash * (1 + LEAST(100, x.popularity) * 0.005)))
+    FROM (
+      SELECT u.id AS user_id, COUNT(h.giver_user_id)::int AS popularity
+      FROM game_users u
+      LEFT JOIN profile_hearts h ON h.profile_user_id = u.id
+      GROUP BY u.id
+    ) x
+    WHERE l.user_id = x.user_id AND l.popularity_count_applied IS NULL`);
   await pool.query("ALTER TABLE market_listings ALTER COLUMN popularity_count_applied SET DEFAULT 0");
   await pool.query("ALTER TABLE market_listings ALTER COLUMN popularity_count_applied SET NOT NULL");
 }
