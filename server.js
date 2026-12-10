@@ -1008,11 +1008,11 @@ async function botMarketplaceRequest(pathname, options = {}) {
 }
 
 app.post("/internal/marketplace/activity", async (req, res) => {
-  const supplied = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const supplied = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const expected = String(process.env.BOT_MARKETPLACE_API_SECRET || "");
   if (!expected || supplied.length !== expected.length || !safeEqual(supplied, expected)) return res.sendStatus(401);
   const discordId = String(req.body?.discordId || "");
-  if (!/^\\d{17,20}$/.test(discordId)) return res.status(400).json({ error: "Invalid Discord member." });
+  if (!/^\d{17,20}$/.test(discordId)) return res.status(400).json({ error: "Invalid Discord member." });
   if (!pool) return res.status(503).json({ error: "Database unavailable." });
   try {
     const saved = await pool.query("SELECT id FROM game_users WHERE discord_id = $1", [discordId]);
