@@ -1256,6 +1256,36 @@ app.post("/api/marketplace/purchase", async (req, res) => {
       );
     }
     await finalize.query("COMMIT");
+    try {
+      const announcement = await pool.query(
+        `SELECT buyer.display_name AS buyer_name, character.display_name AS character_name,
+                character.profile_slug AS profile_slug
+         FROM market_purchases p
+         JOIN market_listings listing ON listing.id = p.listing_id
+         JOIN game_users character ON character.id = listing.user_id
+         JOIN game_users buyer ON buyer.id = p.buyer_user_id
+         WHERE p.idempotency_key = $1 AND p.status = 'completed'`,
+        [purchase.idempotency_key]
+      );
+      if (announcement.rowCount) {
+        const detail = announcement.rows[0];
+        const sent = await botMarketplaceRequest("/internal/marketplace/announce-purchase", {
+          method: "POST",
+          body: JSON.stringify({
+            idempotencyKey: purchase.idempotency_key,
+            buyerName: detail.buyer_name,
+            characterName: detail.character_name,
+            profileSlug: detail.profile_slug,
+            priceBcash: Number(purchase.price_bcash)
+          })
+        });
+        if (!sent.response.ok || sent.body.success !== true) {
+          console.error("[MARKETPLACE] Purchase completed, but Discord announcement failed:", sent.body.error || sent.response.status);
+        }
+      }
+    } catch (announcementError) {
+      console.error("[MARKETPLACE] Purchase completed, but Discord announcement could not be sent:", announcementError.message);
+    }
     return res.json({
       ok: true,
       purchased: true,
