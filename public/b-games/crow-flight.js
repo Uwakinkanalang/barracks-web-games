@@ -1,0 +1,18 @@
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),overlay=document.getElementById('overlay'),startBtn=document.getElementById('start');
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),title=document.getElementById('modalTitle'),message=document.getElementById('modalText');
+const W=560,H=680,ground=76,gravity=.42,flap=-7.4,speed=2.65,gap=184;
+let crow, pipes,score,frame,running=false,dead=false,last=0;
+let best=Number(localStorage.getItem('bgames_crow_best')||0);bestEl.textContent=best;
+function reset(){crow={x:142,y:290,vy:0,rot:0};pipes=[];score=0;frame=0;scoreEl.textContent='0';dead=false;running=true;overlay.hidden=true;last=performance.now();requestAnimationFrame(loop)}
+function addPipe(){const top=90+Math.random()*250;pipes.push({x:W+30,top,passed:false})}
+function drawBackground(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8dd2dc');g.addColorStop(1,'#d5edc5');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#ffffff55';for(let i=0;i<5;i++){const x=((i*147-frame*.25)%(W+100)+W+100)%(W+100)-40;ctx.beginPath();ctx.ellipse(x,105+i%3*46,32,10,0,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#7bbd65';ctx.fillRect(0,H-ground,W,ground);ctx.fillStyle='#5d9a4d';for(let x=0;x<W;x+=25)ctx.fillRect(x,H-ground,14,7)}
+function drawPipe(p){const bottomY=p.top+gap;ctx.fillStyle='#397f45';ctx.fillRect(p.x,0,72,p.top);ctx.fillRect(p.x-7,p.top-18,86,18);ctx.fillRect(p.x,bottomY,72,H-ground-bottomY);ctx.fillRect(p.x-7,bottomY,86,18);ctx.fillStyle='#62ad55';ctx.fillRect(p.x+9,0,10,p.top-18);ctx.fillRect(p.x+9,bottomY+18,10,H-ground-bottomY)}
+function drawCrow(){ctx.save();ctx.translate(crow.x,crow.y);ctx.rotate(Math.max(-.5,Math.min(.75,crow.vy*.055)));ctx.fillStyle='#151a1b';ctx.beginPath();ctx.ellipse(0,0,25,18,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#252d2f';ctx.beginPath();ctx.ellipse(-4,-8,14,7,Math.sin(frame*.4)*.65,0,Math.PI*2);ctx.fill();ctx.fillStyle='#101415';ctx.beginPath();ctx.moveTo(18,-3);ctx.lineTo(39,3);ctx.lineTo(18,8);ctx.closePath();ctx.fill();ctx.fillStyle='#f5d66e';ctx.beginPath();ctx.arc(13,-8,3.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(14,-8,1.5,0,Math.PI*2);ctx.fill();ctx.restore()}
+function render(){drawBackground();pipes.forEach(drawPipe);drawCrow()}
+function hit(){const r=17;if(crow.y-r<0||crow.y+r>H-ground)return true;return pipes.some(p=>crow.x+r>p.x&&crow.x-r<p.x+72&&(crow.y-r<p.top||crow.y+r>p.top+gap))}
+function loop(now){if(!running)return;const dt=Math.min(2,(now-last)/16.67||1);last=now;frame+=dt;if(frame%92<dt)addPipe();crow.vy+=gravity*dt;crow.y+=crow.vy*dt;pipes.forEach(p=>{p.x-=speed*dt;if(!p.passed&&p.x+72<crow.x){p.passed=true;score++;scoreEl.textContent=score}});pipes=pipes.filter(p=>p.x>-100);render();if(hit()){end();return}requestAnimationFrame(loop)}
+function end(){running=false;dead=true;if(score>best){best=score;localStorage.setItem('bgames_crow_best',String(best));bestEl.textContent=best}title.textContent='Flight ended';message.textContent='You flew through '+score+' '+(score===1?'gap':'gaps')+'. Ready for another run?';startBtn.textContent='Fly again';overlay.hidden=false}
+function flapNow(){if(!running){if(dead||!overlay.hidden)reset();return}crow.vy=flap}
+startBtn.addEventListener('click',reset);canvas.addEventListener('pointerdown',e=>{e.preventDefault();if(!running){reset()}else flapNow()});window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();if(!running)reset();else flapNow()}});render();
+})();
