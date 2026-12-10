@@ -463,6 +463,15 @@ async function ensureMarketProfiles() {
   await pool.query(`INSERT INTO market_member_activity (discord_id, last_active_at)
     SELECT discord_id, now() FROM game_users
     ON CONFLICT (discord_id) DO NOTHING`);
+  await ensureProfileHearts();
+  await pool.query("ALTER TABLE market_listings ADD COLUMN IF NOT EXISTS popularity_count_applied integer");
+  await pool.query(`UPDATE market_listings l
+    SET popularity_count_applied = (
+      SELECT COUNT(*)::int FROM profile_hearts h WHERE h.profile_user_id = l.user_id
+    )
+    WHERE popularity_count_applied IS NULL`);
+  await pool.query("ALTER TABLE market_listings ALTER COLUMN popularity_count_applied SET DEFAULT 0");
+  await pool.query("ALTER TABLE market_listings ALTER COLUMN popularity_count_applied SET NOT NULL");
 }
 
 async function applyInactivityDepreciation() {
@@ -811,6 +820,7 @@ app.post("/api/profiles/:slug/heart", async (req, res) => {
   if (!session) return;
   if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
   try {
+    await ensureMarketProfiles();
     await ensureProfileHearts();
     const target = await pool.query("SELECT id, display_name, profile_slug FROM game_users WHERE profile_slug = $1", [req.params.slug]);
     if (!target.rowCount) return res.status(404).json({ error: "Profile not found." });
@@ -848,8 +858,31 @@ app.post("/api/profiles/:slug/heart", async (req, res) => {
         );
       }
       const count = await client.query("SELECT COUNT(*)::int AS popularity FROM profile_hearts WHERE profile_user_id = $1", [profileUserId]);
+      const popularity = Number(count.rows[0].popularity || 0);
+      const listing = await client.query(
+        `SELECT id, price_bcash, popularity_count_applied
+         FROM market_listings
+         WHERE user_id = $1 AND status = 'listed'
+         ORDER BY created_at DESC, id DESC
+         LIMIT 1 FOR UPDATE`,
+        [profileUserId]
+      );
+      let marketValue = null;
+      if (listing.rowCount) {
+        const current = listing.rows[0];
+        const previousPopularity = Number(current.popularity_count_applied || 0);
+        const popularityMultiplier = value => 1 + Math.min(100, Math.max(0, value)) * 0.005;
+        marketValue = Math.max(1000, Math.floor(
+          Number(current.price_bcash) *
+          popularityMultiplier(popularity) / popularityMultiplier(previousPopularity)
+        ));
+        await client.query(
+          "UPDATE market_listings SET price_bcash = $2, popularity_count_applied = $3, updated_at = now() WHERE id = $1",
+          [current.id, marketValue, popularity]
+        );
+      }
       await client.query("COMMIT");
-      res.json({ ok: true, hearted, popularity: Number(count.rows[0].popularity || 0) });
+      res.json({ ok: true, hearted, popularity, marketValue });
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
