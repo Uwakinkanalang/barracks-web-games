@@ -477,6 +477,15 @@ async function ensureMarketProfiles() {
     WHERE l.user_id = x.user_id AND l.popularity_count_applied IS NULL`);
   await pool.query("ALTER TABLE market_listings ALTER COLUMN popularity_count_applied SET DEFAULT 0");
   await pool.query("ALTER TABLE market_listings ALTER COLUMN popularity_count_applied SET NOT NULL");
+  await pool.query("ALTER TABLE market_listings ADD COLUMN IF NOT EXISTS popularity_pricing_version integer");
+  await pool.query(`UPDATE market_listings
+    SET price_bcash = GREATEST(1000, FLOOR(
+          price_bcash / (1 + LEAST(100, popularity_count_applied) * 0.005)
+          + LEAST(1000, popularity_count_applied) * 1000
+        )),
+        popularity_pricing_version = 2,
+        updated_at = now()
+    WHERE popularity_pricing_version IS NULL`);
 }
 
 async function applyInactivityDepreciation() {
@@ -876,10 +885,10 @@ app.post("/api/profiles/:slug/heart", async (req, res) => {
       if (listing.rowCount) {
         const current = listing.rows[0];
         const previousPopularity = Number(current.popularity_count_applied || 0);
-        const popularityMultiplier = value => 1 + Math.min(100, Math.max(0, value)) * 0.005;
+        const countedHearts = value => Math.min(1000, Math.max(0, Number(value) || 0));
         marketValue = Math.max(1000, Math.floor(
-          Number(current.price_bcash) *
-          popularityMultiplier(popularity) / popularityMultiplier(previousPopularity)
+          Number(current.price_bcash) +
+          (countedHearts(popularity) - countedHearts(previousPopularity)) * 1000
         ));
         await client.query(
           "UPDATE market_listings SET price_bcash = $2, popularity_count_applied = $3, updated_at = now() WHERE id = $1",
