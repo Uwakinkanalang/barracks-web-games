@@ -651,6 +651,9 @@
           if (!heartResponse.ok) throw new Error(heartResult.error || "Could not update this profile heart.");
           profile.heartedByMe = Boolean(heartResult.hearted);
           profile.popularity = Number(heartResult.popularity || 0);
+          if (profile.listing && heartResult.marketValue !== null && heartResult.marketValue !== undefined) {
+            profile.listing.priceBcash = Number(heartResult.marketValue);
+          }
           heartButton.textContent = (profile.heartedByMe ? "♥ Hearted · " : "♡ Give a heart · ") + profile.popularity;
           identity.querySelector(".public-profile-sub").textContent = "♥ " + profile.popularity + " popularity · Market value ₱ " + money(profile.listing?.priceBcash || 10000);
           toast(profile.heartedByMe ? "You gave " + profile.displayName + " a heart!" : "You removed your heart from " + profile.displayName + ".");
