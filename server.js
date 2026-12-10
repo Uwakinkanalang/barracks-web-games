@@ -454,7 +454,60 @@ async function syncBarracksMemberProfiles() {
 async function ensureMarketProfiles() {
   await pool.query("WITH latest AS (SELECT DISTINCT ON (user_id) id, user_id, status FROM market_listings ORDER BY user_id, created_at DESC, id DESC) UPDATE market_listings l SET status = 'listed', updated_at = now() FROM latest x WHERE l.id = x.id AND l.status <> 'listed'");
   await pool.query("INSERT INTO market_listings (user_id, owner_user_id, display_name, avatar_url, price_bcash, status) SELECT u.id, u.id, u.display_name, u.avatar_url, 10000, 'listed' FROM game_users u WHERE NOT EXISTS (SELECT 1 FROM market_listings l WHERE l.user_id = u.id)");
+  await pool.query(`CREATE TABLE IF NOT EXISTS market_member_activity (
+    discord_id text PRIMARY KEY,
+    last_active_at timestamptz NOT NULL DEFAULT now(),
+    depreciation_tier smallint NOT NULL DEFAULT 0 CHECK (depreciation_tier BETWEEN 0 AND 3),
+    last_activity_type text NOT NULL DEFAULT 'initial'
+  )`);
+  await pool.query(`INSERT INTO market_member_activity (discord_id, last_active_at)
+    SELECT discord_id, now() FROM game_users
+    ON CONFLICT (discord_id) DO NOTHING`);
 }
+
+async function applyInactivityDepreciation() {
+  if (!pool) return;
+  await ensureMarketProfiles();
+  const result = await pool.query(`
+    SELECT a.discord_id, a.depreciation_tier, l.id AS listing_id, l.price_bcash,
+      CASE
+        WHEN a.last_active_at <= now() - interval '30 days' THEN 3
+        WHEN a.last_active_at <= now() - interval '14 days' THEN 2
+        WHEN a.last_active_at <= now() - interval '7 days' THEN 1
+        ELSE 0
+      END AS target_tier
+    FROM market_member_activity a
+    JOIN game_users u ON u.discord_id = a.discord_id
+    JOIN LATERAL (
+      SELECT id, price_bcash FROM market_listings
+      WHERE user_id = u.id AND status = 'listed'
+      ORDER BY created_at DESC, id DESC LIMIT 1
+    ) l ON true
+    WHERE a.depreciation_tier < CASE
+      WHEN a.last_active_at <= now() - interval '30 days' THEN 3
+      WHEN a.last_active_at <= now() - interval '14 days' THEN 2
+      WHEN a.last_active_at <= now() - interval '7 days' THEN 1
+      ELSE 0 END
+  `);
+  let changed = 0;
+  for (const row of result.rows) {
+    const tier = Number(row.target_tier);
+    const previous = Number(row.depreciation_tier);
+    const factor = previous === 0 && tier >= 1 ? 0.98
+      : previous === 1 && tier >= 2 ? (0.95 / 0.98)
+      : previous === 2 && tier >= 3 ? (0.90 / 0.95) : 1;
+    if (factor < 1) {
+      await pool.query(
+        "UPDATE market_listings SET price_bcash = GREATEST(1000, FLOOR(price_bcash * $2)), updated_at = now() WHERE id = $1",
+        [row.listing_id, factor]
+      );
+    }
+    await pool.query("UPDATE market_member_activity SET depreciation_tier = $2 WHERE discord_id = $1", [row.discord_id, tier]);
+    changed += 1;
+  }
+  if (changed) console.log("[MARKETPLACE] Applied inactivity depreciation to", changed, "members.");
+}
+
 
 async function ensureProfileHearts() {
   await pool.query(`CREATE TABLE IF NOT EXISTS profile_hearts (
@@ -954,6 +1007,32 @@ async function botMarketplaceRequest(pathname, options = {}) {
   return { response, body };
 }
 
+app.post("/internal/marketplace/activity", async (req, res) => {
+  const supplied = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const expected = String(process.env.BOT_MARKETPLACE_API_SECRET || "");
+  if (!expected || supplied.length !== expected.length || !safeEqual(supplied, expected)) return res.sendStatus(401);
+  const discordId = String(req.body?.discordId || "");
+  if (!/^\\d{17,20}$/.test(discordId)) return res.status(400).json({ error: "Invalid Discord member." });
+  if (!pool) return res.status(503).json({ error: "Database unavailable." });
+  try {
+    const saved = await pool.query("SELECT id FROM game_users WHERE discord_id = $1", [discordId]);
+    if (!saved.rowCount) return res.json({ ok: true, skipped: "profile_not_created" });
+    await pool.query(
+      `INSERT INTO market_member_activity (discord_id, last_active_at, depreciation_tier, last_activity_type)
+       VALUES ($1, now(), 0, $2)
+       ON CONFLICT (discord_id) DO UPDATE SET
+         last_active_at = GREATEST(market_member_activity.last_active_at, EXCLUDED.last_active_at),
+         depreciation_tier = 0,
+         last_activity_type = EXCLUDED.last_activity_type`,
+      [discordId, String(req.body?.activityType || "discord").slice(0, 24)]
+    );
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error("[MARKETPLACE] Activity update failed:", error.message);
+    return res.status(500).json({ error: "Could not record activity." });
+  }
+});
+
 app.get("/api/wallet", async (req, res) => {
   res.set("Cache-Control", "no-store");
   const session = requireSession(req, res);
@@ -1356,4 +1435,13 @@ app.get("/api/marketplace", async (req, res) => {
 
 app.get("/friends-market", (_req, res) => res.sendFile(path.join(root, "public", "index.html")));
 app.use((_req, res) => res.sendFile(path.join(root, "public", "index.html")));
-app.listen(PORT, "0.0.0.0", () => console.log("Friends Market listening on " + PORT));
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("Friends Market listening on " + PORT);
+  if (pool) {
+    applyInactivityDepreciation().catch(error => console.error("[MARKETPLACE] Initial depreciation check failed:", error.message));
+    const timer = setInterval(() => {
+      applyInactivityDepreciation().catch(error => console.error("[MARKETPLACE] Depreciation check failed:", error.message));
+    }, 6 * 60 * 60 * 1000);
+    timer.unref?.();
+  }
+});
