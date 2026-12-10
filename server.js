@@ -29,6 +29,7 @@ const pool = process.env.DATABASE_URL
 
 const COOKIE = "bfm_session";
 const STATE_COOKIE = "bfm_oauth_state";
+const RETURN_COOKIE = "bfm_return_to";
 const SESSION_TTL = 7 * 24 * 60 * 60;
 const cookieFlags = "Path=/; HttpOnly; Secure; SameSite=Lax";
 
@@ -226,7 +227,12 @@ app.get("/api/status", (_req, res) => res.json({
 app.get("/auth/discord", (req, res) => {
   if (!discordConfigured()) return res.status(503).send("Discord login is not configured yet.");
   const state = crypto.randomBytes(32).toString("base64url");
-  res.setHeader("Set-Cookie", STATE_COOKIE + "=" + encodeURIComponent(signedValue(state)) + "; " + cookieFlags + "; Max-Age=600");
+  const requestedReturn = typeof req.query.returnTo === "string" ? req.query.returnTo : "/";
+  const returnTo = requestedReturn.startsWith("/") && !requestedReturn.startsWith("//") && !requestedReturn.includes("\\\\") ? requestedReturn.slice(0, 300) : "/";
+  res.setHeader("Set-Cookie", [
+    STATE_COOKIE + "=" + encodeURIComponent(signedValue(state)) + "; " + cookieFlags + "; Max-Age=600",
+    RETURN_COOKIE + "=" + encodeURIComponent(signedValue(returnTo)) + "; " + cookieFlags + "; Max-Age=600"
+  ]);
   const url = new URL("https://discord.com/oauth2/authorize");
   url.searchParams.set("client_id", process.env.DISCORD_CLIENT_ID);
   url.searchParams.set("response_type", "code");
@@ -240,8 +246,10 @@ app.get("/auth/discord/callback", async (req, res) => {
   if (!discordConfigured() || !pool) return res.status(503).send("Discord login is not configured.");
   const jar = cookies(req);
   const expectedState = verifySigned(jar[STATE_COOKIE]);
+  const returnTo = verifySigned(jar[RETURN_COOKIE]) || "/";
   res.setHeader("Set-Cookie", [
     STATE_COOKIE + "=; " + cookieFlags + "; Max-Age=0",
+    RETURN_COOKIE + "=; " + cookieFlags + "; Max-Age=0",
     COOKIE + "=; " + cookieFlags + "; Max-Age=0"
   ]);
   if (req.query.error) return res.status(400).send("Discord authorization was cancelled.");
@@ -294,7 +302,7 @@ app.get("/auth/discord/callback", async (req, res) => {
     );
     const session = issueSession(saved.rows[0]);
     res.setHeader("Set-Cookie", COOKIE + "=" + encodeURIComponent(session) + "; " + cookieFlags + "; Max-Age=" + SESSION_TTL);
-    res.redirect("/");
+    res.redirect(returnTo);
   } catch (error) {
     console.error("Discord OAuth callback failed:", error.message);
     res.status(502).send("Discord login failed. Please try again later.");
