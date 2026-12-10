@@ -1258,7 +1258,8 @@ app.post("/api/marketplace/purchase", async (req, res) => {
     await finalize.query("COMMIT");
     try {
       const announcement = await pool.query(
-        `SELECT buyer.display_name AS buyer_name, character.display_name AS character_name,
+        `SELECT buyer.display_name AS buyer_name, buyer.discord_id AS buyer_discord_id,
+                character.display_name AS character_name, character.discord_id AS character_discord_id,
                 character.profile_slug AS profile_slug
          FROM market_purchases p
          JOIN market_listings listing ON listing.id = p.listing_id
@@ -1274,7 +1275,9 @@ app.post("/api/marketplace/purchase", async (req, res) => {
           body: JSON.stringify({
             idempotencyKey: purchase.idempotency_key,
             buyerName: detail.buyer_name,
+            buyerId: detail.buyer_discord_id,
             characterName: detail.character_name,
+            characterId: detail.character_discord_id,
             profileSlug: detail.profile_slug,
             priceBcash: Number(purchase.price_bcash)
           })
