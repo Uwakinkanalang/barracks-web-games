@@ -6,7 +6,8 @@ import { createSaveBackup, loadSave, parseSaveBackup, persistSave } from "./game
 import { calculateGuestReward } from "./game/rewards";
 import type { Guest, Kind, Save } from "./game/types";
 
-type DiscordFriend = { id: string; username: string; global_name?: string | null; avatar?: string | null };\ntype FriendInvitation = { id: string; role: "chef" | "waiter"; inviterName?: string; inviteeName?: string; inviteeDiscordId?: string };
+type DiscordFriend = { id: string; username: string; global_name?: string | null; avatar?: string | null };
+type FriendInvitation = { id: string; role: "chef" | "waiter"; inviterName?: string; inviteeName?: string; inviteeDiscordId?: string };
 import { Armchair, ChefHat, Coins, DoorOpen, Grid3X3, Home, Minus, MousePointer2, Plus, CalendarDays, ShoppingBag, Sparkles, Store, Trash2, Trophy, Users, Wallet, Pause, Play } from "lucide-react";
 
 export default function App(){
