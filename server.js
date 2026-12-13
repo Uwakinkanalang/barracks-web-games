@@ -11,7 +11,7 @@ app.disable("x-powered-by");
 app.use(express.json({ limit: "32kb" }));
 app.get("/", (_req, res, next) => next());
 app.use((req, res, next) => {
-  if (req.path === "/activity" || req.path === "/activity.html") return res.redirect(302, "/");
+  if (req.path === "/activity" || req.path === "/activity.html") return res.redirect(302, "/restaurant-city/");
   next();
 });
 app.use(express.static(path.join(root, "public")));
