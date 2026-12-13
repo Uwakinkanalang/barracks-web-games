@@ -1592,8 +1592,8 @@ app.get("/api/restaurant-city/invitations", async (req, res) => {
                 recipient.display_name AS invitee_name, i.invitee_discord_id
          FROM restaurant_city_friend_invitations i
          LEFT JOIN game_users recipient ON recipient.discord_id = i.invitee_discord_id
-         WHERE i.inviter_user_id = $1 AND i.status = 'pending' AND i.expires_at > now()
-         ORDER BY i.created_at DESC LIMIT 50`,
+         WHERE i.inviter_user_id = $1 AND i.status IN ('pending', 'accepted', 'declined')
+         ORDER BY i.created_at DESC LIMIT 20`,
         [session.sub]
       )
     ]);
