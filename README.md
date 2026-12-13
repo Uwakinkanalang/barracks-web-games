@@ -1,27 +1,36 @@
-# Barracks-Web Games
+# Barracks Restaurant Friends
 
-A responsive, no-build static gaming website.
+A combined browser-game platform bringing together Barracks Friends Market and Barracks Restaurant City.
 
-## Included
-- Horse Racing with four editable horse names and randomized race speeds
-- Reaction Test
-- Number Guessing
-- Local leaderboard (scores are saved in the visitor's browser)
-- Responsive modern-minimalist design
+## Games
 
-## Preview locally
-Open `index.html` in a modern browser. No dependencies or build step are required.
+- **Friends Market** — keeps the existing market website, API, accounts and games.
+- **Restaurant City** — build and decorate a restaurant, welcome guests, cook meals, serve customers, complete goals and hire NPC staff.
 
-## Publish free with GitHub Pages
-1. Sign in to GitHub and create a **new public repository** named `barracks-web-games`.
-2. Upload `index.html` to the repository's root (not inside another folder).
-3. Open the repository's **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Choose branch **main** and folder **/(root)**, then click **Save**.
-6. Wait for the Pages deployment to finish. Your site will be at:
-   `https://YOUR-GITHUB-USERNAME.github.io/barracks-web-games/`
+## Local development
 
-GitHub Pages provides free hosting for public repositories. A custom domain is optional and usually costs money.
+Install dependencies and build the Restaurant City client:
 
-## Important leaderboard note
-This first version uses browser `localStorage`, so scores are private to the browser/device that created them. A cross-device, shared leaderboard needs a database and a small backend/API. Do not treat local scores as verified competitive results.
+```bash
+npm install
+npm run build
+npm start
+```
+
+The existing Express server serves Friends Market from the site root. The Restaurant City client is built into `public/restaurant-city` and served at `/restaurant-city/`.
+
+## Integration status
+
+- The Restaurant City React/Vite client source is included under `restaurant-city/`.
+- The existing Friends Market root site and Express server are preserved.
+- Restaurant City currently keeps its existing browser-local save format.
+- Discord sign-in is configured against the isolated Restaurant City Neon development Auth branch; the complete sign-in flow still needs end-to-end testing from the combined site origin.
+- Friends Market and Restaurant City do not yet share one authenticated session.
+- Live Discord friends discovery and cloud saves are not enabled.
+- NPC chefs and waiters continue to use Restaurant Coins.
+- Recruiting Discord friends as Chefs or Waiters will use bCash only after a secure Barracks-Bot server integration is built and tested.
+- Real bCash transactions remain disabled.
+
+## Release safety
+
+This is a development integration branch. Do not deploy until the combined site, routes, login, saves, and gameplay have been tested. The existing production Friends Market service and main branch are not changed by this work.
