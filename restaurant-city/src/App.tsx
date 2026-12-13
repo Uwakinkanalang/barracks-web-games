@@ -29,15 +29,59 @@ export default function App(){
  const [discordUser,setDiscordUser]=useState<{name:string;image?:string|null}|null>(null);
  const [authBusy,setAuthBusy]=useState(false);
  const [authMessage,setAuthMessage]=useState("");
- useEffect(()=>{let active=true;fetch("/api/me",{credentials:"same-origin",cache:"no-store"}).then(async response=>{if(!active)return;if(response.status===401){setDiscordUser(null);return;}if(!response.ok)throw new Error("Could not check your Barracks login.");const data=await response.json();if(active)setDiscordUser(data?.authenticated&&data?.user?{name:data.user.displayName}:null);}).catch(()=>{if(active)setAuthMessage("Could not check your Barracks Discord session.");});return()=>{active=false;};},[]);
+ const [cloudReady,setCloudReady]=useState(false);
+ const [cloudSaveEnabled,setCloudSaveEnabled]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  async function restoreCloudSave(){
+   try{
+    const sessionResponse=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});
+    if(!active)return;
+    if(sessionResponse.status===401){setDiscordUser(null);setCloudReady(true);return;}
+    if(!sessionResponse.ok)throw new Error("Could not check your Barracks login.");
+    const sessionData=await sessionResponse.json();
+    if(!sessionData?.authenticated||!sessionData?.user){setDiscordUser(null);setCloudReady(true);return;}
+    setDiscordUser({name:sessionData.user.displayName});
+    const cloudResponse=await fetch("/api/restaurant-city/save",{credentials:"same-origin",cache:"no-store"});
+    if(!cloudResponse.ok)throw new Error("Your cloud save could not be loaded. Local play is still available.");
+    const cloudData=await cloudResponse.json();
+    if(!active)return;
+    if(cloudData.save){
+     const restored=parseSaveBackup(JSON.stringify({format:"barracks-restaurant-city-save",version:1,save:cloudData.save}));
+     if(!restored)throw new Error("Your cloud save could not be read safely. Your local save was kept.");
+     setSave(restored);
+     persistSave(restored);
+    }else{
+     const upload=await fetch("/api/restaurant-city/save",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({save:loadSave()})});
+     if(!upload.ok)throw new Error("Your first cloud save could not be created.");
+    }
+    if(active){setCloudSaveEnabled(true);setCloudReady(true);setAuthMessage("Restaurant progress is connected to your Barracks account.");}
+   }catch(error){
+    if(active){setAuthMessage(error instanceof Error?error.message:"Cloud saves are unavailable. Local play is still available.");setCloudReady(true);}
+   }
+  }
+  restoreCloudSave();
+  return()=>{active=false;};
+ },[]);
  function connectDiscord(){if(authBusy)return;setAuthBusy(true);setAuthMessage("");window.location.assign("/auth/discord?returnTo=%2Frestaurant-city%2F");}
- async function disconnectDiscord(){try{const response=await fetch("/auth/logout",{method:"POST",credentials:"same-origin"});if(!response.ok)throw new Error("Sign out failed.");setDiscordUser(null);setAuthMessage("You have signed out of Barracks.");}catch{setAuthMessage("Could not sign out. Please try again.");}}
+ async function disconnectDiscord(){try{const response=await fetch("/auth/logout",{method:"POST",credentials:"same-origin"});if(!response.ok)throw new Error("Sign out failed.");setDiscordUser(null);setCloudSaveEnabled(false);setAuthMessage("You have signed out of Barracks. This browser will keep its local save.");}catch{setAuthMessage("Could not sign out. Please try again.");}}
  useEffect(()=>{persistSave(save);},[save]);
  useEffect(()=>{
-  const timer=window.setInterval(()=>{if(!isPaused)setClock(v=>v+1);},1000);
-  return()=>window.clearInterval(timer);
- },[isPaused]);
+  if(!cloudReady||!cloudSaveEnabled)return;
+  const timer=window.setTimeout(async()=>{
+   try{
+    const response=await fetch("/api/restaurant-city/save",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({save})});
+    if(!response.ok)throw new Error("Cloud save sync failed.");
+   }catch{setAuthMessage("Cloud save sync failed. Your progress is still saved on this browser.");}
+  },900);
+  return()=>window.clearTimeout(timer);
+ },[save,cloudReady,cloudSaveEnabled]);
  useEffect(()=>{
+  const timer=window.setInterval(()=>{if(!isPaused&&cloudReady)setClock(v=>v+1);},1000);
+  return()=>window.clearInterval(timer);
+ },[isPaused,cloudReady]);
+ useEffect(()=>{
+  if(!cloudReady||isPaused)return;
   const rushHour=clock>0&&clock%120<30;
   const arrivalInterval=rushHour?9:18;
   if(clock===0||clock%arrivalInterval!==0)return;
@@ -54,7 +98,7 @@ export default function App(){
   setSave(s=>({...s,ingredients:{...s.ingredients,...Object.fromEntries(Object.entries(recipeIngredients[guest.order]).map(([ingredient,amount])=>[ingredient,(s.ingredients[ingredient] ?? 0)-amount]))},visitors:s.visitors+1}));
   setGuests(current=>current.length>=getSeatCount(save.items)?current:[...current,guest]);
   setNotice((vip?"⭐ VIP guest ":"")+guest.name+" just arrived and would like "+guest.order.toLowerCase()+(vip?". Serve this special customer for a bonus!":"."));
- },[clock,guests.length,save.items,save.menu,save.ingredients,save.level,save.staff.chefs,save.kitchenLevel,ambience]);
+ },[clock,guests.length,save.items,save.menu,save.ingredients,save.level,save.staff.chefs,save.kitchenLevel,ambience,cloudReady,isPaused]);
  useEffect(()=>{
   if(isPaused||!guests.length)return;
   const decay=window.setInterval(()=>setGuests(current=>{const updated=expireGuests(current);const left=current.length-updated.length;if(left>0)setNotice(left===1?"A guest left because their patience ran out. Serve orders sooner to keep customers happy.":left+" guests left because their patience ran out. Try hiring more waiters or upgrading your kitchen.");return updated;}),3000);
@@ -200,6 +244,6 @@ export default function App(){
     <div className="coming-soon"><ChefHat size={19}/><div><b>Restaurant progress</b><p>Serve guests to earn restaurant coins and level up. Cloud saves, accounts, and bCash checkout are separate backend milestones.</p></div></div>
    </aside>
   </section>
-  <footer><span>RESTAURANT CITY <i>·</i> PLAYABLE FOUNDATION</span><span><Wallet size={14}/> Local save enabled · Game coins only · No bCash earning</span></footer>
+  <footer><span>RESTAURANT CITY <i>·</i> PLAYABLE FOUNDATION</span><span><Wallet size={14}/> {cloudSaveEnabled?"Barracks cloud save · ":"Local save · "}{cloudSaveEnabled?"Synced to your account":"This browser only"} · Game coins only · No bCash earning</span></footer>
  </main>;
 }
