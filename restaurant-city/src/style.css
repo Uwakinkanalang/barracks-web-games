@@ -172,3 +172,15 @@
 .auth-message{margin:0 0 12px;padding:9px 12px;border:1px solid #e7dfc9;background:#fffaf0;color:#796746;border-radius:8px;font-size:10px;line-height:1.5}
 .friends-lock>button{cursor:pointer;background:#5865f2;color:#fff}
 @media(max-width:760px){.discord-auth-button{max-width:135px;padding:7px 8px;font-size:9px}.topbar{gap:7px}}
+
+
+/* Discord Social SDK friend list */
+.discord-friends-list{display:grid;gap:6px;max-height:260px;overflow:auto;padding:2px 0}
+.discord-friend-row{display:flex;align-items:center;gap:9px;padding:8px 10px;background:#fff;border:1px solid #e3e9df;border-radius:9px;min-width:0}
+.discord-friend-row>img,.discord-friend-avatar{width:32px;height:32px;flex:0 0 32px;border-radius:50%;object-fit:cover}
+.discord-friend-avatar{display:grid;place-items:center;background:#e8efe4;color:#456247;font-size:12px;font-weight:900}
+.discord-friend-row>span:nth-child(2){display:grid;gap:3px;min-width:0;flex:1}
+.discord-friend-row>span:nth-child(2)>b{font-size:10px;color:#354b38;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.discord-friend-row>span:nth-child(2)>small{font-size:8px;color:#89958a}
+.discord-friend-row>strong{font-size:7px;letter-spacing:.06em;color:#8a8f83;background:#f0f2ed;border-radius:20px;padding:4px 7px}
+.friends-empty{padding:12px;background:#fff;border:1px dashed #d9e3d6;border-radius:9px;color:#89958a;font-size:9px;text-align:center}
