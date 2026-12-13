@@ -1,1 +1,21 @@
-{"name":"barracks-friends-market","version":"1.0.0","private":true,"type":"module","scripts":{"start":"node server.js"},"dependencies":{"express":"^5.1.0","pg":"^8.16.3"}}
+{
+  "name": "barracks-restaurant-friends",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "build:restaurant-city": "vite build --config restaurant-city/vite.config.ts",
+    "build": "npm run build:restaurant-city"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.3",
+    "@neon/auth": "^0.8.2",
+    "@vitejs/plugin-react": "^4.3.4",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^6.0.7"
+  }
+}
