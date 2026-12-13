@@ -4,7 +4,6 @@ import { addItem, canPlaceItem, expireGuests, findFirstEmptyTile, findOpenSeat, 
 import { createSaveBackup, loadSave, parseSaveBackup, persistSave } from "./game/persistence";
 import { calculateGuestReward } from "./game/rewards";
 import type { Guest, Kind, Save } from "./game/types";
-import { authClient } from "./auth";
 import { Armchair, ChefHat, Coins, DoorOpen, Grid3X3, Home, Minus, MousePointer2, Plus, CalendarDays, ShoppingBag, Sparkles, Store, Trash2, Trophy, Users, Wallet, Pause, Play } from "lucide-react";
 
 export default function App(){
@@ -30,9 +29,9 @@ export default function App(){
  const [discordUser,setDiscordUser]=useState<{name:string;image?:string|null}|null>(null);
  const [authBusy,setAuthBusy]=useState(false);
  const [authMessage,setAuthMessage]=useState("");
- useEffect(()=>{let active=true;authClient.getSession().then(({data,error})=>{if(!active)return;if(error){setAuthMessage("Could not restore your Discord session.");return;}setDiscordUser(data?.user?{name:data.user.name,image:data.user.image}:null);}).catch(()=>{if(active)setAuthMessage("Discord sign-in is not configured yet.");});return()=>{active=false;};},[]);
- async function connectDiscord(){if(authBusy)return;setAuthBusy(true);setAuthMessage("");try{const result=await authClient.signIn.social({provider:"discord",callbackURL:window.location.origin});if(result.error)setAuthMessage(result.error.message||"Discord sign-in could not start.");}catch{setAuthMessage("Discord sign-in is not ready. The Discord provider still needs to be configured in Neon Auth.");}finally{setAuthBusy(false);}}
- async function disconnectDiscord(){try{await authClient.signOut();setDiscordUser(null);setAuthMessage("You have signed out of Discord.");}catch{setAuthMessage("Could not sign out. Please try again.");}}
+ useEffect(()=>{let active=true;fetch("/api/me",{credentials:"same-origin",cache:"no-store"}).then(async response=>{if(!active)return;if(response.status===401){setDiscordUser(null);return;}if(!response.ok)throw new Error("Could not check your Barracks login.");const data=await response.json();if(active)setDiscordUser(data?.authenticated&&data?.user?{name:data.user.displayName}:null);}).catch(()=>{if(active)setAuthMessage("Could not check your Barracks Discord session.");});return()=>{active=false;};},[]);
+ function connectDiscord(){if(authBusy)return;setAuthBusy(true);setAuthMessage("");window.location.assign("/auth/discord?returnTo=%2Frestaurant-city%2F");}
+ async function disconnectDiscord(){try{const response=await fetch("/auth/logout",{method:"POST",credentials:"same-origin"});if(!response.ok)throw new Error("Sign out failed.");setDiscordUser(null);setAuthMessage("You have signed out of Barracks.");}catch{setAuthMessage("Could not sign out. Please try again.");}}
  useEffect(()=>{persistSave(save);},[save]);
  useEffect(()=>{
   const timer=window.setInterval(()=>{if(!isPaused)setClock(v=>v+1);},1000);
