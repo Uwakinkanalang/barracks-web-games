@@ -341,6 +341,75 @@ function sameOrigin(req) {
   } catch { return false; }
 }
 
+let restaurantCitySaveTableReady = false;
+let restaurantCitySaveTablePromise = null;
+async function ensureRestaurantCitySaveTable() {
+  if (restaurantCitySaveTableReady) return;
+  if (!restaurantCitySaveTablePromise) {
+    restaurantCitySaveTablePromise = pool.query(`
+      CREATE TABLE IF NOT EXISTS restaurant_city_saves (
+        user_id bigint PRIMARY KEY REFERENCES game_users(id) ON DELETE CASCADE,
+        save_data jsonb NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT restaurant_city_saves_object CHECK (jsonb_typeof(save_data) = 'object')
+      )
+    `).then(() => { restaurantCitySaveTableReady = true; })
+      .catch(error => { restaurantCitySaveTablePromise = null; throw error; });
+  }
+  await restaurantCitySaveTablePromise;
+}
+
+app.get("/api/restaurant-city/save", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!pool) return res.status(503).json({ error: "Cloud saves are temporarily unavailable." });
+  try {
+    await ensureRestaurantCitySaveTable();
+    const result = await pool.query(
+      "SELECT save_data, updated_at FROM restaurant_city_saves WHERE user_id = $1",
+      [session.sub]
+    );
+    res.set("Cache-Control", "no-store");
+    res.json({
+      save: result.rows[0]?.save_data ?? null,
+      updatedAt: result.rows[0]?.updated_at ?? null
+    });
+  } catch (error) {
+    console.error("[RESTAURANT CITY] Cloud save load failed:", error.message);
+    res.status(500).json({ error: "Could not load your restaurant cloud save." });
+  }
+});
+
+app.put("/api/restaurant-city/save", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  if (!pool) return res.status(503).json({ error: "Cloud saves are temporarily unavailable." });
+  const save = req.body?.save;
+  if (!save || typeof save !== "object" || Array.isArray(save)) {
+    return res.status(400).json({ error: "A valid restaurant save is required." });
+  }
+  const serialized = JSON.stringify(save);
+  if (Buffer.byteLength(serialized, "utf8") > 28 * 1024) {
+    return res.status(413).json({ error: "Your restaurant save is too large." });
+  }
+  try {
+    await ensureRestaurantCitySaveTable();
+    const result = await pool.query(
+      `INSERT INTO restaurant_city_saves (user_id, save_data, updated_at)
+       VALUES ($1, $2::jsonb, now())
+       ON CONFLICT (user_id) DO UPDATE
+       SET save_data = EXCLUDED.save_data, updated_at = now()
+       RETURNING updated_at`,
+      [session.sub, serialized]
+    );
+    res.set("Cache-Control", "no-store");
+    res.json({ saved: true, updatedAt: result.rows[0]?.updated_at ?? null });
+  } catch (error) {
+    console.error("[RESTAURANT CITY] Cloud save write failed:", error.message);
+    res.status(500).json({ error: "Could not save your restaurant progress." });
+  }
+});
 
 app.get("/api/notifications", async (req, res) => {
   const session = requireSession(req, res);
