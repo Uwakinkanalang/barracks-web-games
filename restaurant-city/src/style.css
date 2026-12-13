@@ -184,3 +184,18 @@
 .discord-friend-row>span:nth-child(2)>small{font-size:8px;color:#89958a}
 .discord-friend-row>strong{font-size:7px;letter-spacing:.06em;color:#8a8f83;background:#f0f2ed;border-radius:20px;padding:4px 7px}
 .friends-empty{padding:12px;background:#fff;border:1px dashed #d9e3d6;border-radius:9px;color:#89958a;font-size:9px;text-align:center}
+
+
+/* Friend invitation controls */
+.friend-invite-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.friend-invite-actions button,.friend-invite-card button{border:0;border-radius:7px;padding:6px 8px;background:#e8f0e5;color:#38563c;font-size:8px;font-weight:800;cursor:pointer}
+.friend-invite-actions button:disabled{opacity:.45;cursor:not-allowed}
+.friend-invitations{display:grid;gap:8px;margin-top:12px;padding:11px;background:#f8faf6;border:1px solid #e2e9df;border-radius:10px}
+.friend-invitations> b{font-size:10px;color:#415c43;margin-top:3px}
+.friend-invite-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:white;border:1px solid #e5ebe2;border-radius:8px}
+.friend-invite-card>span{display:grid;gap:3px;min-width:0}
+.friend-invite-card>span b{font-size:9px;color:#394c39}
+.friend-invite-card>span small,.friend-invite-empty{font-size:8px;color:#89958a}
+.friend-invite-card>div{display:flex;gap:4px}
+.friend-invite-card>strong{font-size:7px;color:#8b8e82;letter-spacing:.06em}
+@media(max-width:520px){.discord-friend-row{flex-wrap:wrap}.friend-invite-actions{width:100%;padding-left:41px;justify-content:flex-start}}
