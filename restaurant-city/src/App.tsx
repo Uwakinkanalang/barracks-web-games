@@ -85,7 +85,7 @@ export default function App(){
     response_type:"code",
     state:crypto.randomUUID(),
     prompt:"none",
-    scope:["identify"]
+    scope:["identify","relationships.read"]
    });
    const tokenResponse=await fetch("/api/activity/token",{
     method:"POST",credentials:"same-origin",
@@ -131,7 +131,7 @@ export default function App(){
    setActivityBusy(false);setFriendsLoading(false);
   }
  }
- async function disconnectDiscord(){try{const response=await fetch("/auth/logout",{method:"POST",credentials:"same-origin"});if(!response.ok)throw new Error("Sign out failed.");setDiscordUser(null);setCloudSaveEnabled(false);setAuthMessage("You have signed out of Barracks. This browser will keep its local save.");}catch{setAuthMessage("Could not sign out. Please try again.");}}
+ async function disconnectDiscord(){try{const response=await fetch("/auth/logout",{method:"POST",credentials:"same-origin"});if(!response.ok)throw new Error("Sign out failed.");setDiscordUser(null);setDiscordFriends([]);setCloudSaveEnabled(false);setAuthMessage("You have signed out of Barracks. This browser will keep its local save.");}catch{setAuthMessage("Could not sign out. Please try again.");}}
  useEffect(()=>{persistSave(save);},[save]);
  useEffect(()=>{
   if(!cloudReady||!cloudSaveEnabled)return;
