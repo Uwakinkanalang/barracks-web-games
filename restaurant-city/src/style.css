@@ -1,0 +1,174 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
+:root{font-family:'DM Sans',sans-serif;color:#27362e;background:#e9eee7;font-synthesis:none;text-rendering:optimizeLegibility}*{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh;background:linear-gradient(135deg,#eef1e9,#e1e9df)}button{font:inherit;cursor:pointer}.game-shell{max-width:1540px;margin:auto;padding:0 28px 20px}.topbar{height:76px;display:flex;align-items:center;gap:24px;border-bottom:1px solid #d5ddd3}.brand{display:flex;align-items:center;gap:12px;min-width:280px}.brand-mark{width:42px;height:42px;border-radius:13px;background:#385b46;color:#fff;display:grid;place-items:center;box-shadow:0 5px 14px #304d3c30}.brand strong{display:block;font-size:17px;letter-spacing:-.4px}.brand span,.eyebrow{display:block;font-size:9px;letter-spacing:1.5px;font-weight:800;color:#849286;margin-top:3px}.top-stats{display:flex;align-items:center;gap:25px;margin-left:auto}.stat{display:grid;grid-template-columns:20px auto;align-items:center;column-gap:5px;color:#b68b43}.stat b{font-size:14px;color:#34463a}.stat small{grid-column:2;font-size:10px;color:#879287}.level-pill{border-radius:30px;padding:8px 12px;background:#e3eadf;color:#53745a;font-size:10px;font-weight:800;letter-spacing:.7px;display:flex;gap:6px;align-items:center}.avatar-button{border:0;border-radius:50%;width:42px;height:42px;background:#f7e8ce;font-size:22px}.welcome-strip{display:flex;align-items:center;justify-content:space-between;padding:27px 2px 24px}.welcome-strip h1{font:700 29px 'Playfair Display',serif;margin:6px 0 3px;color:#2c4033}.welcome-strip p{margin:0;color:#839087;font-size:12px}.open-status{background:#e1eee2;color:#53815d;padding:9px 13px;border-radius:30px;font-size:9px;font-weight:800;letter-spacing:1px}.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#72aa72;margin-right:7px}.workspace{display:grid;grid-template-columns:220px minmax(400px,1fr) 290px;gap:18px;align-items:start}.left-panel,.right-panel,.restaurant-view{background:#fbfcf8;border:1px solid #e2e8df;border-radius:17px;box-shadow:0 8px 25px #2f4b3610}.left-panel,.right-panel{padding:18px}.panel-heading{display:flex;align-items:center;justify-content:space-between;color:#819084;margin-bottom:19px}.panel-heading h2,.view-toolbar h2{font:700 17px 'Playfair Display',serif;color:#2e4235;margin:4px 0 0}.panel-heading .eyebrow,.view-toolbar .eyebrow{font-size:8px}.mode-button{width:100%;display:flex;align-items:center;gap:9px;padding:12px;border:0;border-radius:10px;background:#385b46;color:white;font-size:11px;font-weight:700;text-align:left}.mode-button span{margin-left:auto;font-size:8px;letter-spacing:1px;color:#d5e4d6}.mode-button.active{background:#b18447}.quick-actions{display:grid;gap:6px;margin-top:17px}.quick-actions button{border:0;background:transparent;display:flex;align-items:center;gap:10px;padding:10px;border-radius:9px;color:#68776b;font-size:11px;text-align:left}.quick-actions button:hover{background:#f0f4ed;color:#385b46}.quick-actions svg{width:17px;height:17px}.panel-note{display:flex;gap:9px;padding:12px 10px;margin-top:26px;background:#f2f5eb;border-radius:10px;color:#84936f}.panel-note p{font-size:10px;line-height:1.6;margin:0;color:#829080}.panel-note b{color:#536d4e}.restaurant-view{padding:18px;min-width:0}.view-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.view-toolbar h2{font-size:21px}.rating{font:700 11px 'DM Sans';color:#d4a34f;margin-left:5px}.view-tools{display:flex;align-items:center;gap:8px;color:#89958a;font-size:10px}.view-tools button{width:27px;height:27px;border:1px solid #e4e9e1;border-radius:7px;background:#fff;color:#637668;display:grid;place-items:center}.view-tools svg{width:14px}.room-frame{border:8px solid #d5c3a5;border-radius:8px;overflow:hidden;background:#eadfca;box-shadow:inset 0 0 0 2px #bca98c;position:relative}.room-wall{height:100px;background:linear-gradient(90deg,#f3e8d5,#f8efdf 50%,#eee1ca);border-bottom:5px solid #b99f7c;position:relative;display:flex;align-items:center;justify-content:center}.wall-sign{background:#6e5942;color:#f7e8ca;padding:9px 18px;font:700 12px 'Playfair Display';letter-spacing:2px;border:4px double #c9a879;box-shadow:0 3px 5px #5c493333}.window{position:absolute;left:7%;top:15px;width:68px;height:62px;border:6px solid #a98159;background:#b9d7d5;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;padding:3px}.window span{background:#d8ece3}.wall-lamp{position:absolute;right:10%;top:25px;color:#c49a4e;font-size:25px}.room-floor{height:390px;position:relative;background-color:#d9bd91;background-image:linear-gradient(#c8a97c66 1px,transparent 1px),linear-gradient(90deg,#c8a97c66 1px,transparent 1px);background-size:10% 10%;}.floor-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(8,1fr)}.tile{min-width:0;min-height:0;border:1px solid #987c5722;background:transparent;display:grid;place-items:center;position:relative;padding:0}.tile.placeable:hover{background:#eff8df88;outline:2px dashed #73936b;outline-offset:-3px;z-index:2}.tile.chosen{background:#d6efad99;outline:2px solid #5f965e;outline-offset:-3px;z-index:3}.furniture{display:grid;place-items:center;font-size:clamp(17px,3vw,29px);filter:drop-shadow(0 4px 2px #58432b33);pointer-events:none}.furniture.table{width:78%;height:70%;background:#9c7048;border:4px solid #714c32;border-radius:9px;font-size:0;box-shadow:0 5px 0 #704b32}.furniture.chair{font-size:clamp(20px,3vw,30px)}.furniture.counter{font-size:clamp(24px,3vw,35px);background:#f1e2c7;border:3px solid #a47b4e;border-radius:5px;width:88%;height:75%}.furniture.plant,.furniture.decor{font-size:clamp(22px,3vw,31px)}.room-character{position:absolute;left:47%;top:51%;display:grid;justify-items:center;font-size:31px;filter:drop-shadow(0 3px 2px #604c3633);pointer-events:none}.room-character small{font-size:7px;font-weight:800;letter-spacing:1px;color:#655746;background:#f9f0dc;padding:2px 5px;border-radius:5px}.door{position:absolute;bottom:0;right:3%;height:53px;width:36px;background:#9a704c;color:#f3dfbb;border:4px solid #775438;border-bottom:0;display:grid;place-items:center}.room-caption{display:flex;justify-content:space-between;gap:8px;padding:12px 2px 2px;color:#879287;font-size:9px}.room-caption span{display:flex;align-items:center}.notice{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;background:#f1f5eb;border-radius:9px;color:#70836e;font-size:10px}.catalog-tabs{display:flex;gap:6px;margin-bottom:12px}.catalog-tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 5px;border:1px solid #e7ece4;border-radius:8px;background:white;color:#849085;font-size:10px}.catalog-tabs button.selected{background:#eaf1e7;border-color:#d8e4d5;color:#42664b;font-weight:700}.catalog-list{display:grid;gap:8px}.catalog-item{display:flex;align-items:center;gap:9px;padding:9px 7px;border:1px solid #edf0e9;border-radius:10px}.catalog-icon{width:42px;height:42px;flex-shrink:0;background:#f4f0e6;border-radius:9px;display:grid;place-items:center;font-size:22px}.catalog-copy{min-width:0;display:grid;gap:3px;flex:1}.catalog-copy b{font-size:10px;color:#405345}.catalog-copy small{font-size:8px;color:#9aa399;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.catalog-copy span{font-size:9px;color:#b58c4a;display:flex;align-items:center;gap:3px;font-weight:700}.add-button{width:27px;height:27px;border:0;border-radius:8px;background:#e7efe4;color:#527451;display:grid;place-items:center}.add-button:hover{background:#d5e5d0}.selection-tools{margin-top:12px;padding:10px;background:#f6eee0;border-radius:9px;display:flex;align-items:center;justify-content:space-between}.selection-tools div{display:grid;gap:3px}.selection-tools b{font-size:10px}.selection-tools small{font-size:8px;color:#8d887c}.selection-tools button{border:0;background:#f3ded7;color:#a65d4e;border-radius:7px;padding:7px}.coming-soon{display:flex;gap:9px;margin-top:17px;padding:12px 9px;border-top:1px solid #edf0e9;color:#b18b4d}.coming-soon b{font-size:10px;color:#61725f}.coming-soon p{font-size:9px;line-height:1.5;color:#919b8f;margin:4px 0 0}footer{display:flex;justify-content:space-between;gap:12px;padding:17px 2px;color:#98a397;font-size:8px;letter-spacing:1px}footer span:last-child{display:flex;align-items:center;gap:6px;letter-spacing:0;font-size:9px}footer i{font-style:normal;color:#c3a36d}
+@media(max-width:1050px){.workspace{grid-template-columns:190px minmax(340px,1fr)}.right-panel{grid-column:1/-1}.catalog-list{grid-template-columns:repeat(2,minmax(0,1fr))}.coming-soon{max-width:400px}}@media(max-width:700px){.game-shell{padding:0 12px 15px}.topbar{height:65px}.brand{min-width:0}.brand strong{font-size:14px}.brand span{font-size:7px}.top-stats{gap:9px}.stat{grid-template-columns:16px auto}.stat small{display:none}.stat b{font-size:11px}.level-pill{display:none}.avatar-button{width:35px;height:35px}.welcome-strip{padding:20px 2px}.welcome-strip h1{font-size:24px}.welcome-strip p{max-width:230px;font-size:10px}.open-status{font-size:7px;padding:8px}.workspace{grid-template-columns:1fr}.left-panel{order:2}.restaurant-view{order:1}.right-panel{order:3;grid-column:auto}.quick-actions{grid-template-columns:repeat(4,1fr)}.quick-actions button{display:grid;justify-items:center;gap:4px;padding:8px 2px;font-size:9px}.panel-note{margin-top:12px}.room-floor{height:330px}.room-wall{height:82px}.catalog-list{grid-template-columns:1fr 1fr}.room-caption{flex-wrap:wrap}.room-caption span:last-child{width:100%}footer{flex-direction:column}}
+
+.rename-button{border:0;background:#edf2e9;color:#648068;border-radius:6px;font-size:12px;padding:2px 6px;vertical-align:middle}.rename-row{display:flex;gap:6px;margin-top:7px}.rename-row input{min-width:0;width:190px;border:1px solid #dce5d8;border-radius:7px;padding:6px 8px;font:11px 'DM Sans'}.rename-row button{border:0;border-radius:7px;background:#385b46;color:white;padding:6px 10px;font-size:10px}.mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:15px}.mini-stats div{background:#f4f6f0;border-radius:9px;padding:9px;display:grid;gap:3px}.mini-stats b{font-size:16px;color:#4d6d51}.mini-stats small{font-size:8px;color:#909a8e}.guest-section{margin-top:17px;padding-top:14px;border-top:1px solid #edf0e9}.guest-heading{display:flex;align-items:end;justify-content:space-between;gap:10px;margin-bottom:10px}.guest-heading h3{font:700 16px 'Playfair Display';margin:4px 0 0;color:#34483a}.guest-heading h3 span{font:700 10px 'DM Sans';background:#e8efe4;color:#5c7d5c;border-radius:20px;padding:3px 7px;margin-left:4px}.guest-heading>small{font-size:8px;color:#9aa398}.empty-guests{display:flex;align-items:center;gap:9px;padding:15px;background:#f7f8f4;border:1px dashed #dce5d8;border-radius:10px;color:#89968a;font-size:10px}.guest-list{display:grid;gap:7px}.guest-card{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #e9eee6;border-radius:10px;background:#fcfdf9}.guest-avatar{width:34px;height:34px;border-radius:10px;background:#f6ebd9;display:grid;place-items:center;font-size:19px}.guest-info{min-width:0;flex:1;display:grid;gap:3px}.guest-info b{font-size:10px;color:#455747}.guest-info small{font-size:8px;color:#929c91}.patience{height:4px;background:#edf0e9;border-radius:4px;overflow:hidden;margin-top:2px}.patience span{display:block;height:100%;background:#85a976;border-radius:4px}.guest-card>button{border:0;border-radius:8px;background:#e6efe2;color:#4f7653;padding:8px 10px;font-size:9px;font-weight:800;white-space:nowrap}.guest-card>button:hover{background:#d5e7d0}
+
+/* Guests are drawn above the chair they are using. */
+.seated-guest{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-58%);font-size:clamp(17px,2.5vw,25px);line-height:1;filter:drop-shadow(0 2px 2px #59452b66);pointer-events:none}.tile:has(.seated-guest) .furniture.chair{opacity:.42}
+
+/* Kitchen order preparation */
+.cook-progress{height:5px;background:#edf0e9;border-radius:5px;overflow:hidden;margin-top:3px}
+.cook-progress span{display:block;height:100%;background:linear-gradient(90deg,#d5a45c,#e8c47d);border-radius:5px;transition:width .25s linear}
+.guest-card>button:disabled{background:#f1f1eb;color:#a3a99f;cursor:not-allowed}
+
+.staff-panel{margin-top:12px;padding:11px;background:#f5f7f1;border:1px solid #e6ece2;border-radius:10px;display:grid;gap:9px}
+.staff-title{font:700 12px 'Playfair Display';color:#425845}
+.staff-row{display:flex;align-items:center;justify-content:space-between;gap:7px;padding-top:8px;border-top:1px solid #e7ece3}
+.staff-row>span{display:grid;grid-template-columns:auto;gap:2px;font-size:10px;color:#506750}
+.staff-row>span b{font-size:10px}
+.staff-row>span small{font-size:8px;color:#929b8e}
+.staff-row button{border:0;border-radius:7px;background:#385b46;color:white;padding:7px 8px;font-size:8px;font-weight:800;white-space:nowrap}
+
+
+/* Kitchen overview panel */
+.kitchen-panel{margin-top:12px;padding:11px;background:#fff8eb;border:1px solid #f0e4cf;border-radius:10px;display:grid;gap:9px}
+.kitchen-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.kitchen-summary span{display:grid;justify-items:center;gap:2px;padding:7px 2px;background:#fff;border-radius:8px;font-size:12px}
+.kitchen-summary b{font-size:13px;color:#526b4f}
+.kitchen-summary small{font-size:8px;color:#929b8e}
+.menu-list{display:grid;gap:6px}
+.menu-list>small{font-size:8px;letter-spacing:1px;font-weight:800;color:#9b8b6d}
+.menu-list>div{display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-top:1px solid #efe8da;font-size:9px;color:#61705f}
+.menu-list>div b{color:#b18b4d;white-space:nowrap}
+.kitchen-panel>p{margin:0;font-size:8px;line-height:1.5;color:#929080}
+
+.menu-toggle{display:flex;align-items:center;gap:7px;padding:7px 2px;border-top:1px solid #efe8da;font-size:9px;color:#61705f;cursor:pointer}
+.menu-toggle input{accent-color:#527451}
+.menu-toggle span{flex:1}
+.menu-toggle b{font-size:8px;color:#789071}
+
+.stock-list{margin-top:12px;border-top:1px solid #e9eee5;padding-top:9px}
+.stock-list>small{display:block;font-size:8px;letter-spacing:1px;color:#899588;font-weight:800;margin-bottom:5px}
+.stock-row{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:6px 0;border-bottom:1px solid #eff2ec}
+.stock-row>span{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:5px;font-size:10px}
+.stock-row>span b{font-size:9px;color:#526553}
+.stock-row>span small{grid-column:2;color:#929c90;font-size:8px}
+.stock-row button{border:0;border-radius:7px;background:#e8f0e4;color:#4f704f;padding:6px 7px;font-size:8px;font-weight:800;white-space:nowrap}
+
+
+/* Discord friends recruitment panel (locked until secure account APIs are connected) */
+.friends-panel{margin-top:12px;padding:12px;background:#f5f7fb;border:1px solid #e1e7f0;border-radius:11px;display:grid;gap:11px}.friends-panel-heading{display:flex;align-items:center;gap:9px}.discord-mark{width:34px;height:34px;border-radius:10px;background:#5865f2;color:white;display:grid;place-items:center;font-size:24px;font-weight:800}.friends-panel-heading div{display:grid;gap:3px}.friends-panel-heading b{font:700 12px 'Playfair Display';color:#35445a}.friends-panel-heading small{font-size:8px;color:#8c98a9}.friends-lock{padding:13px 10px;background:#fff;border:1px dashed #d8e0ec;border-radius:9px;display:grid;justify-items:center;text-align:center;color:#71829a;gap:7px}.friends-lock>b{font-size:10px;color:#47566d}.friends-lock>p{font-size:8px;line-height:1.55;color:#8793a3;margin:0}.friends-lock>button{border:0;border-radius:8px;background:#e8ebf2;color:#8993a4;padding:8px 10px;font-size:9px;font-weight:800;cursor:not-allowed}.friends-rules{display:grid;gap:7px}.friends-rules div{display:grid;gap:2px}.friends-rules b{font-size:9px;color:#536b58}.friends-rules span{font-size:8px;color:#929c91}.friends-safety{font-size:8px;line-height:1.5;color:#a08a67}
+
+
+/* Restaurant achievements and milestone tracker */
+.achievements-panel{margin-top:12px;padding:11px;background:#fffaf0;border:1px solid #efe5d2;border-radius:10px;display:grid;gap:9px}.achievements-heading{display:flex;align-items:center;justify-content:space-between}.achievements-heading>div{display:grid;gap:3px}.achievements-heading b{font:700 12px 'Playfair Display';color:#5c503c}.achievements-heading small,.achievement-note{font-size:8px;color:#9a927f}.achievements-heading>span{font-size:9px;font-weight:800;color:#9c7842;background:#f4ead6;padding:5px 7px;border-radius:12px}.achievement-total{display:grid;gap:4px}.achievement-total>div,.achievement-progress{height:4px;background:#eee9de;border-radius:5px;overflow:hidden}.achievement-total>div>span,.achievement-progress>span{display:block;height:100%;background:#c69b55;border-radius:5px}.achievement-total>small{font-size:8px;color:#9a927f;text-align:right}.achievement-row{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:7px;padding:7px 0;border-top:1px solid #f0eadf}.achievement-icon{width:27px;height:27px;border-radius:8px;background:#f2eee5;display:grid;place-items:center;font-size:14px;filter:grayscale(1);opacity:.65}.achievement-row.earned .achievement-icon{filter:none;opacity:1;background:#f4e8cc}.achievement-row>div{min-width:0;display:grid;gap:3px}.achievement-row>div>b{font-size:9px;color:#71634c}.achievement-row>div>small{font-size:8px;color:#a49a88}.achievement-row>strong{font-size:8px;color:#a28b65}.achievement-row.earned>strong{color:#63835e}.achievement-note{line-height:1.5}
+
+.daily-ready{background:#edf4e8!important;color:#4f7653!important;font-weight:800}.daily-claimed{opacity:.55;cursor:not-allowed!important}
+
+.vip-avatar{background:#fff0c9;color:#a77b28}.vip-tag{display:inline-block;margin-left:4px;padding:2px 5px;border-radius:8px;background:#f8e8bd;color:#98702d;font-size:7px;letter-spacing:.7px;vertical-align:middle}.guest-card:has(.vip-tag){border-color:#e9d6a8;background:#fffdf7}
+
+.mini-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.ambience-tip{display:block;margin-top:7px;font-size:8px;line-height:1.5;color:#929c90}
+
+.catalog-locked{opacity:.62;background:#f7f7f3}.catalog-locked .catalog-icon{filter:grayscale(1)}.add-button:disabled{background:#eceee8;color:#9ba397;cursor:not-allowed}
+
+
+/* Distinct customer personalities */
+.customer-tag{display:inline-block;margin-left:4px;padding:2px 5px;border-radius:8px;font-size:7px;font-weight:800;letter-spacing:.5px;vertical-align:middle}.family-tag{background:#e5edf7;color:#597493}.foodie-tag{background:#f9ead7;color:#a36d35}.guest-card:has(.family-tag){border-color:#dce5ef}.guest-card:has(.foodie-tag){border-color:#f0dfc7}
+
+
+/* Claimable restaurant missions */
+.missions-panel{margin-top:12px;padding:11px;background:#f1f6f0;border:1px solid #dfe9dc;border-radius:10px;display:grid;gap:9px}.mission-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e2eade}.mission-copy{min-width:0;display:grid;gap:4px}.mission-copy>b{font-size:9px;color:#526b50}.mission-copy>small{font-size:8px;color:#929d8e}.mission-row>button{border:0;border-radius:7px;background:#385b46;color:white;padding:7px 9px;font-size:8px;font-weight:800;white-space:nowrap}.mission-row>button:disabled{background:#e4e9e1;color:#929c90;cursor:not-allowed}
+
+
+/* Kitchen equipment upgrades */
+.kitchen-upgrade{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:#fff;border:1px solid #eadfc9;border-radius:9px}.kitchen-upgrade>div{display:grid;gap:4px;min-width:0}.kitchen-upgrade b{font-size:9px;color:#5b674e}.kitchen-upgrade small{font-size:8px;line-height:1.45;color:#969486}.kitchen-upgrade button{flex-shrink:0;border:0;border-radius:7px;background:#385b46;color:white;padding:8px;font-size:8px;font-weight:800}.kitchen-upgrade button:disabled{background:#e8ebe4;color:#9ba397;cursor:not-allowed}
+
+
+/* Guest patience warnings and service tips */
+.patience-warning span{background:#d6a34f!important}.patience-low span{background:#c96b5d!important}.guest-card:has(.patience-low){border-color:#e8c4bd;background:#fff9f7}
+
+/* Fast-service combo streak */
+.streak-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;margin-top:9px;padding:10px 11px;border:1px solid #f0dfbd;border-radius:9px;background:linear-gradient(110deg,#fff8e9,#fffdf7)}
+.streak-card>span{font-size:9px;font-weight:800;color:#9a743b}
+.streak-card>b{font-size:11px;color:#76572e}
+.streak-card>small{grid-column:1/-1;font-size:8px;line-height:1.45;color:#9a927f}
+
+
+/* Level-locked menu recipes */
+.menu-toggle.menu-locked{opacity:.52;cursor:not-allowed}.menu-toggle.menu-locked b{color:#a59b88}
+
+
+/* Restaurant floor expansion controls */
+.expansion-panel{display:grid;gap:7px;margin:12px 0 4px;padding:11px;background:#f4f6ef;border:1px solid #e3e9dc;border-radius:10px}.expansion-panel>div{display:grid;gap:3px}.expansion-panel b{font-size:9px;color:#536b50}.expansion-panel small{font-size:8px;color:#929c90}.expansion-panel button{border:0;border-radius:7px;background:#385b46;color:white;padding:8px;font-size:9px;font-weight:800}.expansion-panel button:disabled{background:#e8ebe4;color:#9ba397;cursor:not-allowed}
+
+
+/* Restaurant renovation themes */
+.theme-panel{display:grid;gap:8px;margin:12px 0;padding:11px;background:#f8f7f0;border:1px solid #e9e5d8;border-radius:10px}.theme-panel> b{font-size:10px;color:#536b50}.theme-panel>small{font-size:8px;color:#929c90}.theme-option{display:flex;align-items:center;gap:7px;padding:7px 6px;background:#fff;border:1px solid #edf0e9;border-radius:8px}.theme-option>span{font-size:19px}.theme-option>div{display:grid;gap:3px;flex:1;min-width:0}.theme-option>div>b{font-size:8px;color:#53634f}.theme-option>div>small{font-size:7px;color:#929c90;line-height:1.35}.theme-option button{border:0;border-radius:6px;background:#385b46;color:white;padding:6px 7px;font-size:7px;font-weight:800;white-space:nowrap}.theme-option button:disabled{background:#e9ede5;color:#7d8a79;cursor:default}.theme-option.theme-active{border-color:#b9cfb2;background:#f4f8f1}.theme-garden .room-wall{background:linear-gradient(90deg,#dfe9d6,#edf3e4 50%,#d8e6ce)}.theme-garden .room-floor{background-color:#b9c99f;background-image:linear-gradient(#8fa77b66 1px,transparent 1px),linear-gradient(90deg,#8fa77b66 1px,transparent 1px)}.theme-garden .wall-sign{background:#48694b;border-color:#b5c99c}.theme-modern .room-wall{background:linear-gradient(90deg,#dce2e5,#f0f2f2 50%,#d7dfe2)}.theme-modern .room-floor{background-color:#b9c3c7;background-image:linear-gradient(#89979c55 1px,transparent 1px),linear-gradient(90deg,#89979c55 1px,transparent 1px)}.theme-modern .wall-sign{background:#3f5057;border-color:#b8c3c7}.theme-modern .room-frame{border-color:#9da9ad;box-shadow:inset 0 0 0 2px #77868b}
+
+
+/* Limited-time restaurant rush hour event */
+.rush-hour-banner{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:8px 11px;border:1px solid #efcf8f;border-radius:9px;background:#fff4d9;color:#986b25;font-size:10px;font-weight:800;box-shadow:0 2px 7px #9b793018;animation:rush-pulse 1.8s ease-in-out infinite}
+@keyframes rush-pulse{0%,100%{transform:translateY(0);box-shadow:0 2px 7px #9b793018}50%{transform:translateY(-1px);box-shadow:0 4px 11px #9b79302b}}
+
+
+/* Daily featured dish */
+.daily-special-banner{display:inline-flex;align-items:center;margin-top:8px;padding:7px 10px;border:1px solid #e7c77e;border-radius:9px;background:#fff8e7;color:#89621d;font-size:10px;font-weight:800}
+.special-tag{display:inline-flex;vertical-align:middle;margin-left:4px;padding:3px 6px;border-radius:5px;background:#fff0c8;color:#91621a;font-size:8px;font-weight:900;letter-spacing:.04em}
+
+/* Daily login streak display */
+.quick-actions .daily-ready small,.quick-actions .daily-claimed small{margin-left:auto;font-size:8px;font-weight:800;white-space:nowrap;color:#9a7a38}
+
+/* Pause and resume restaurant simulation */
+.pause-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;border:1px solid #dce5d9;border-radius:9px;background:#f3f6ef;color:#4f7055;font-size:10px;font-weight:800;white-space:nowrap}.pause-button:hover{background:#e7efe3}.pause-button:focus-visible{outline:2px solid #729775;outline-offset:2px}
+
+/* Claimable restaurant award rewards */
+.award-claim{flex-shrink:0;align-self:center;padding:7px 8px;border:0;border-radius:7px;background:#e6efe2;color:#4d754e;font-size:8px;font-weight:900;white-space:nowrap}.award-claim:disabled{background:#eef1eb;color:#a1aa9e;cursor:not-allowed}
+
+/* One-click kitchen restock */
+.restock-all{width:100%;margin:8px 0 5px;padding:9px 10px;border:1px solid #dce8d7;border-radius:8px;background:#eef5e9;color:#52724e;font-size:9px;font-weight:800;text-align:center}.restock-all:hover{background:#e2efdb}
+
+.stock-row .stock-low{color:#b45c4d!important;font-weight:900}
+
+.save-import-button{border:0;background:transparent;display:flex;align-items:center;gap:10px;padding:10px;border-radius:9px;color:#68776b;font-size:11px;text-align:left;cursor:pointer}
+.save-import-button:hover{background:#f0f4ed;color:#385b46}
+.save-import-button input{display:none}
+
+.guest-heading-actions{display:grid;justify-items:end;gap:6px}
+.serve-all-button{border:0;border-radius:7px;background:#385b46;color:#fff;padding:7px 10px;font-size:9px;font-weight:800;white-space:nowrap}
+.serve-all-button:hover{background:#294936}
+.serve-all-button:disabled{background:#e8ece5;color:#9ba397;cursor:not-allowed}
+@media(max-width:700px){.guest-heading-actions{justify-items:start}.guest-heading{align-items:start}}
+
+.staff-row button:disabled{background:#e8ece5;color:#9ba397;cursor:not-allowed}
+
+.guide-panel{margin-top:12px;padding:12px;background:#f4f7ef;border:1px solid #dfe8d9;border-radius:10px}
+.guide-title{display:flex;align-items:center;justify-content:space-between;color:#425d45;font-size:12px}
+.guide-title button{width:24px;height:24px;border:0;border-radius:7px;background:#e5ecdf;color:#607b60;font-size:17px}
+.guide-panel ol{display:grid;gap:9px;margin:12px 0;padding-left:20px}
+.guide-panel li{padding-left:2px;color:#799071;font-size:10px}
+.guide-panel li b,.guide-panel li span{display:block}
+.guide-panel li b{margin-bottom:3px;color:#4c634c;font-size:10px}
+.guide-panel li span,.guide-currency span{color:#879487;font-size:9px;line-height:1.5}
+.guide-currency{display:grid;gap:5px;padding:9px;background:#fff;border-radius:8px}
+.guide-currency b{color:#9a7944;font-size:9px}
+
+.inventory-panel{margin-top:12px;padding:11px;background:#f8f8f3;border:1px solid #e6eadd;border-radius:10px}
+.inventory-panel>p{font-size:9px;line-height:1.5;color:#879487}
+.inventory-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e9eee5}
+.inventory-row>span{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:#fff;font-size:18px}
+.inventory-row>div{display:grid;gap:3px;flex:1}
+.inventory-row>div>b{font-size:9px;color:#526553}
+.inventory-row>div>small{font-size:8px;color:#929c90}
+.inventory-row>button{border:0;border-radius:7px;background:#e7efe3;color:#527451;padding:6px 9px;font-size:8px;font-weight:800}
+
+
+/* Friends Hiring role previews */
+.friends-role-options{display:grid;gap:7px}
+.friends-role-option{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px;background:#fff;border:1px solid #e3e9df;border-radius:9px}
+.friends-role-option>span{width:30px;height:30px;display:grid;place-items:center;background:#f0f5ec;border-radius:8px;font-size:17px}
+.friends-role-option>div{display:grid;gap:3px;min-width:0}
+.friends-role-option>div>b{font-size:9px;color:#354b38}
+.friends-role-option>div>small{font-size:8px;line-height:1.45;color:#89958a}
+.friends-role-option>strong{font-size:7px;letter-spacing:.08em;color:#557b52;background:#edf5e9;border:1px solid #dcebd5;border-radius:20px;padding:4px 7px}
+.friends-rules{padding-top:8px;border-top:1px solid #e3e9df}
+.friends-rules div{padding:2px 0}
+.friends-safety{display:block;padding:8px 9px;background:#fff9ed;border:1px solid #f0e5cf;border-radius:8px;color:#8c7958}
+
+
+/* Discord account connection */
+.discord-auth-button{display:flex;align-items:center;gap:7px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #d9e3d6;background:#f1f7ee;color:#34583a;border-radius:9px;padding:8px 11px;font-size:10px;font-weight:800;cursor:pointer}
+.discord-auth-button>span{font-size:17px;color:#5865f2}.discord-auth-button>img{width:20px;height:20px;border-radius:50%;object-fit:cover}.discord-auth-button:disabled{opacity:.65;cursor:wait}
+.auth-message{margin:0 0 12px;padding:9px 12px;border:1px solid #e7dfc9;background:#fffaf0;color:#796746;border-radius:8px;font-size:10px;line-height:1.5}
+.friends-lock>button{cursor:pointer;background:#5865f2;color:#fff}
+@media(max-width:760px){.discord-auth-button{max-width:135px;padding:7px 8px;font-size:9px}.topbar{gap:7px}}
