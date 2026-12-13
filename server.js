@@ -215,7 +215,7 @@ app.post("/api/activity/friends", async (req, res) => {
   }
 });
 
-app.get("/activity", (_req, res) => res.redirect(302, "/"));
+app.get("/activity", (_req, res) => res.redirect(302, "/restaurant-city/"));
 
 app.get("/api/status", (_req, res) => res.json({
   game: "Barracks Friends Market",
