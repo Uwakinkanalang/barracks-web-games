@@ -32,6 +32,9 @@ export default function App(){
  const [discordUser,setDiscordUser]=useState<{name:string;image?:string|null}|null>(null);
  const [discordFriends,setDiscordFriends]=useState<DiscordFriend[]>([]);
  const [friendsLoading,setFriendsLoading]=useState(false);
+ const [incomingInvitations,setIncomingInvitations]=useState<FriendInvitation[]>([]);
+ const [outgoingInvitations,setOutgoingInvitations]=useState<FriendInvitation[]>([]);
+ const [inviteBusy,setInviteBusy]=useState<string|null>(null);
  const [authBusy,setAuthBusy]=useState(false);
  const [activityBusy,setActivityBusy]=useState(false);
  const [authMessage,setAuthMessage]=useState("");
@@ -48,6 +51,7 @@ export default function App(){
     const sessionData=await sessionResponse.json();
     if(!sessionData?.authenticated||!sessionData?.user){setDiscordUser(null);setCloudReady(true);return;}
     setDiscordUser({name:sessionData.user.displayName});
+     await refreshFriendInvitations();
     const cloudResponse=await fetch("/api/restaurant-city/save",{credentials:"same-origin",cache:"no-store"});
     if(!cloudResponse.ok)throw new Error("Your cloud save could not be loaded. Local play is still available.");
     const cloudData=await cloudResponse.json();
@@ -69,6 +73,37 @@ export default function App(){
   restoreCloudSave();
   return()=>{active=false;};
  },[]);
+ async function refreshFriendInvitations(){
+  const response=await fetch("/api/restaurant-city/invitations",{credentials:"same-origin",cache:"no-store"});
+  if(!response.ok)return;
+  const data=await response.json();
+  setIncomingInvitations(Array.isArray(data.incoming)?data.incoming:[]);
+  setOutgoingInvitations(Array.isArray(data.outgoing)?data.outgoing:[]);
+ }
+ async function sendFriendInvitation(friend:DiscordFriend,role:"chef"|"waiter"){
+  if(inviteBusy)return;
+  setInviteBusy(friend.id);
+  try{
+   const response=await fetch("/api/restaurant-city/invitations",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({inviteeDiscordId:friend.id,role})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"Could not send this invitation.");
+   await refreshFriendInvitations();
+   setAuthMessage("Invitation sent to "+(friend.global_name||friend.username)+". No bCash was charged.");
+  }catch(error){setAuthMessage(error instanceof Error?error.message:"Could not send this invitation.");}
+  finally{setInviteBusy(null);}
+ }
+ async function respondToFriendInvitation(id:string,responseType:"accepted"|"declined"){
+  if(inviteBusy)return;
+  setInviteBusy(id);
+  try{
+   const response=await fetch("/api/restaurant-city/invitations/"+encodeURIComponent(id)+"/respond",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({response:responseType})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"Could not update this invitation.");
+   await refreshFriendInvitations();
+   setAuthMessage(responseType==="accepted"?"Invitation accepted. No staff was hired and no bCash was charged.":"Invitation declined.");
+  }catch(error){setAuthMessage(error instanceof Error?error.message:"Could not update this invitation.");}
+  finally{setInviteBusy(null);}
+ }
  function connectDiscord(){if(authBusy)return;setAuthBusy(true);setAuthMessage("");window.location.assign("/auth/discord?returnTo=%2Frestaurant-city%2F");}
  async function connectDiscordActivity(){
   if(activityBusy)return;
@@ -122,6 +157,7 @@ export default function App(){
     if(!upload.ok)throw new Error("Your first cloud save could not be created.");
    }
    setDiscordUser({name:sessionData.user.displayName});
+    await refreshFriendInvitations();
    setDiscordFriends(verifiedFriends);
    setCloudSaveEnabled(true);setCloudReady(true);
    setAuthMessage("Discord connected. "+verifiedFriends.length+" Discord friends loaded.");
