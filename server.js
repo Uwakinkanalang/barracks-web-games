@@ -1562,6 +1562,9 @@ app.listen(PORT, "0.0.0.0", () => {
         ON restaurant_city_friend_invitations (invitee_discord_id, status, created_at DESC);
       CREATE INDEX IF NOT EXISTS restaurant_city_invites_outgoing_idx
         ON restaurant_city_friend_invitations (inviter_user_id, status, created_at DESC);
+      CREATE UNIQUE INDEX IF NOT EXISTS restaurant_city_invites_one_pending_idx
+        ON restaurant_city_friend_invitations (inviter_user_id, invitee_discord_id)
+        WHERE status = 'pending';
     `).then(() => { restaurantCityInviteTableReady = true; })
       .catch(error => { restaurantCityInviteTablePromise = null; throw error; });
   }
@@ -1627,6 +1630,12 @@ app.post("/api/restaurant-city/invitations", async (req, res) => {
   }
   try {
     await ensureRestaurantCityInviteTable();
+    await pool.query("UPDATE restaurant_city_friend_invitations SET status = 'cancelled' WHERE status = 'pending' AND expires_at <= now()");
+    const rate = await pool.query(
+      "SELECT COUNT(*)::int AS sent FROM restaurant_city_friend_invitations WHERE inviter_user_id = $1 AND created_at > now() - interval '1 hour'",
+      [session.sub]
+    );
+    if (Number(rate.rows[0]?.sent || 0) >= 20) return res.status(429).json({ error: "You have sent the hourly invitation limit. Please try again later." });
     const existing = await pool.query(
       `SELECT id FROM restaurant_city_friend_invitations
        WHERE inviter_user_id = $1 AND invitee_discord_id = $2
