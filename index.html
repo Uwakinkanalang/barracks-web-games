@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101713">
-<title>Barracks-Web Games — Play. Compete. Repeat.</title>
-<meta name="description" content="Barracks-Web Games — a home for quick games, friendly competition, and high scores.">
+<title>Barracks Restaurant Friends — Play Together</title>
+<meta name="description" content="Barracks Restaurant Friends — play, build a restaurant, and enjoy games with friends.">
 <style>
 :root{--bg:#0d120f;--panel:#151d18;--panel2:#1b261f;--line:#2a392f;--text:#edf5ef;--muted:#9aab9f;--green:#b7f36b;--green2:#8bc84b;--red:#ff786c;--gold:#f6cb69;--radius:18px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#26392b 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
@@ -32,21 +32,22 @@ footer{border-top:1px solid var(--line);padding:27px 0;color:var(--muted);font-s
 </head>
 <body>
 <header><div class="wrap nav">
- <div class="brand"><div class="brandmark">✦</div><div>BARRACKS-WEB GAMES<small>PLAY • COMPETE • REPEAT</small></div></div>
- <nav id="nav"><button class="active" data-go="home">Home</button><button data-go="games">Games</button><button data-go="racing">Horse Racing</button><button data-go="leaderboard">Leaderboard</button></nav>
+ <div class="brand"><div class="brandmark">✦</div><div>BARRACKS RESTAURANT FRIENDS<small>PLAY • BUILD • CONNECT</small></div></div>
+ <nav id="nav"><button class="active" data-go="home">Home</button><button data-go="games">Games</button><button onclick="window.location.href='/restaurant-city/'">Restaurant City</button><button data-go="racing">Horse Racing</button><button data-go="leaderboard">Leaderboard</button></nav>
  <button class="menu" id="menu">☰</button>
 </div></header>
 <main class="wrap">
 <section class="hero" id="home">
- <div><div class="eyebrow">YOUR NEXT PLAYGROUND</div><h1>Ready to<br><span>make your</span><br>move?</h1><p>Welcome to Barracks-Web Games — quick challenges, friendly competition, and a place to climb the leaderboard.</p><div class="actions"><button class="primary" data-scroll="games">Explore games&nbsp; ↗</button><button class="secondary" data-scroll="racing">Start a race</button></div></div>
+ <div><div class="eyebrow">YOUR NEXT PLAYGROUND</div><h1>Ready to<br><span>make your</span><br>move?</h1><p>Welcome to Barracks Restaurant Friends — enjoy quick games, build your own restaurant, and play alongside your friends.</p><div class="actions"><button class="primary" data-scroll="games">Explore games&nbsp; ↗</button><button class="secondary" data-scroll="racing">Start a race</button></div></div>
  <div class="hero-art"><div class="art-tag tag-a">BARRACKS ARENA / 001</div><div class="big-horse">🏇</div><div class="art-tag tag-b">LET THE GAMES BEGIN</div></div>
 </section>
-<div class="stats"><div class="stat"><strong id="gameCount">03</strong><span>GAMES TO PLAY</span></div><div class="stat"><strong id="raceCount">0</strong><span>RACES COMPLETED ON THIS DEVICE</span></div><div class="stat"><strong id="playerCount">0</strong><span>PLAYERS ON THIS DEVICE</span></div></div>
+<div class="stats"><div class="stat"><strong id="gameCount">04</strong><span>GAMES TO PLAY</span></div><div class="stat"><strong id="raceCount">0</strong><span>RACES COMPLETED ON THIS DEVICE</span></div><div class="stat"><strong id="playerCount">0</strong><span>PLAYERS ON THIS DEVICE</span></div></div>
 <section id="games"><div class="section-head"><div><div class="eyebrow">PICK YOUR CHALLENGE</div><h2>Game collection</h2><p>Choose a game and see what you can do.</p></div></div>
  <div class="cards">
   <article class="game-card"><div class="game-icon">🏇</div><h3>Horse Racing</h3><p>Name your horses, line them up, and see who reaches the finish first.</p><button class="secondary" data-scroll="racing">Play racing →</button></article>
   <article class="game-card"><div class="game-icon">⚡</div><h3>Reaction Test</h3><p>Wait for green, then click as fast as you can. Can you beat your best time?</p><button class="secondary" data-scroll="reaction">Play reaction test →</button></article>
   <article class="game-card"><div class="game-icon">🎯</div><h3>Number Guess</h3><p>Find the secret number from 1 to 100 in as few guesses as possible.</p><button class="secondary" data-scroll="guess">Play number guess →</button></article>
+  <article class="game-card"><div class="game-icon">🍽️</div><h3>Restaurant City</h3><p>Build and decorate your restaurant, welcome guests, cook meals, and grow your team.</p><button class="secondary" onclick="window.location.href='/restaurant-city/'">Play Restaurant City →</button></article>
  </div>
 </section>
 <section id="racing"><div class="section-head"><div><div class="eyebrow">BARRACKS ARENA</div><h2>Horse racing</h2><p>Customize the names and start the race.</p></div></div>

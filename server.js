@@ -11,7 +11,7 @@ app.disable("x-powered-by");
 app.use(express.json({ limit: "32kb" }));
 app.get("/", (_req, res, next) => next());
 app.use((req, res, next) => {
-  if (req.path === "/activity" || req.path === "/activity.html") return res.redirect(302, "/");
+  if (req.path === "/activity" || req.path === "/activity.html") return res.redirect(302, "/restaurant-city/");
   next();
 });
 app.use(express.static(path.join(root, "public")));
@@ -151,71 +151,9 @@ app.post("/api/activity/session", async (req, res) => {
   }
 });
 
-app.post("/api/activity/friends", async (req, res) => {
-  const authHeader = String(req.headers.authorization || "");
-  const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-  const friendIds = Array.isArray(req.body?.friendIds) ? req.body.friendIds : null;
-  if (!accessToken || accessToken.length > 8192 || !friendIds || friendIds.length > 1000 ||
-      friendIds.some(id => typeof id !== "string" || !/^\d{17,20}$/.test(id))) {
-    return res.status(400).json({ error: "Invalid Discord friends request." });
-  }
-  try {
-    const identityResponse = await fetch("https://discord.com/api/users/@me", {
-      headers: { Authorization: "Bearer " + accessToken },
-      signal: AbortSignal.timeout(10000)
-    });
-    if (!identityResponse.ok) return res.status(401).json({ error: "Discord authorization expired. Reopen the Activity." });
-    const discordUser = await identityResponse.json();
-    const self = await pool.query("SELECT id FROM game_users WHERE discord_id = $1", [discordUser.id]);
-    if (!self.rowCount) return res.status(404).json({ error: "Create your Friends Market profile on the website first, then reopen this Activity." });
-    const uniqueIds = [...new Set(friendIds)].filter(id => id !== String(discordUser.id));
-    if (!uniqueIds.length) return res.json({ friends: [], friendsTheyBought: [] });
 
-    const friendsResult = await pool.query(
-      `SELECT id, discord_id, display_name, avatar_url, profile_slug
-       FROM game_users WHERE discord_id = ANY($1::text[])
-       ORDER BY display_name ASC`,
-      [uniqueIds]
-    );
-    const friends = friendsResult.rows.map(row => ({
-      discordId: row.discord_id, displayName: row.display_name,
-      avatarUrl: row.avatar_url, profileUrl: "/" + row.profile_slug
-    }));
-    if (!friends.length) return res.json({ friends: [], friendsTheyBought: [] });
 
-    const boughtResult = await pool.query(
-      `SELECT owner.discord_id AS friend_discord_id,
-              member.display_name AS member_name, member.avatar_url AS member_avatar,
-              member.profile_slug AS member_slug, latest.price_bcash
-       FROM game_users owner
-       JOIN market_listings latest ON latest.owner_user_id = owner.id AND latest.status = 'listed'
-       JOIN game_users member ON member.id = latest.user_id
-       WHERE owner.discord_id = ANY($1::text[]) AND owner.id <> member.id
-       ORDER BY owner.display_name ASC, member.display_name ASC`,
-      [friends.map(friend => friend.discordId)]
-    );
-    const grouped = new Map(friends.map(friend => [friend.discordId, {
-      friend, members: []
-    }]));
-    for (const row of boughtResult.rows) {
-      const group = grouped.get(row.friend_discord_id);
-      if (group) group.members.push({
-        displayName: row.member_name, avatarUrl: row.member_avatar,
-        profileUrl: "/" + row.member_slug, priceBcash: Number(row.price_bcash)
-      });
-    }
-    res.set("Cache-Control", "no-store");
-    res.json({
-      friends,
-      friendsTheyBought: [...grouped.values()].filter(group => group.members.length)
-    });
-  } catch (error) {
-    console.error("[ACTIVITY] Friend market lookup failed:", error.message);
-    res.status(500).json({ error: "Could not load your Barracks friends." });
-  }
-});
-
-app.get("/activity", (_req, res) => res.redirect(302, "/"));
+app.get("/activity", (_req, res) => res.redirect(302, "/restaurant-city/"));
 
 app.get("/api/status", (_req, res) => res.json({
   game: "Barracks Friends Market",
@@ -341,6 +279,236 @@ function sameOrigin(req) {
   } catch { return false; }
 }
 
+let restaurantCitySaveTableReady = false;
+let restaurantCitySaveTablePromise = null;
+async function ensureRestaurantCitySaveTable() {
+  if (restaurantCitySaveTableReady) return;
+  if (!restaurantCitySaveTablePromise) {
+    restaurantCitySaveTablePromise = pool.query(`
+      CREATE TABLE IF NOT EXISTS restaurant_city_saves (
+        user_id bigint PRIMARY KEY REFERENCES game_users(id) ON DELETE CASCADE,
+        save_data jsonb NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        CONSTRAINT restaurant_city_saves_object CHECK (jsonb_typeof(save_data) = 'object')
+      )
+    `).then(() => { restaurantCitySaveTableReady = true; })
+      .catch(error => { restaurantCitySaveTablePromise = null; throw error; });
+  }
+  await restaurantCitySaveTablePromise;
+}
+
+app.get("/api/restaurant-city/save", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!pool) return res.status(503).json({ error: "Cloud saves are temporarily unavailable." });
+  try {
+    await ensureRestaurantCitySaveTable();
+    const result = await pool.query(
+      "SELECT save_data, updated_at FROM restaurant_city_saves WHERE user_id = $1",
+      [session.sub]
+    );
+    res.set("Cache-Control", "no-store");
+    res.json({
+      save: result.rows[0]?.save_data ?? null,
+      updatedAt: result.rows[0]?.updated_at ?? null
+    });
+  } catch (error) {
+    console.error("[RESTAURANT CITY] Cloud save load failed:", error.message);
+    res.status(500).json({ error: "Could not load your restaurant cloud save." });
+  }
+});
+
+app.put("/api/restaurant-city/save", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  if (!pool) return res.status(503).json({ error: "Cloud saves are temporarily unavailable." });
+  const save = req.body?.save;
+  if (!save || typeof save !== "object" || Array.isArray(save)) {
+    return res.status(400).json({ error: "A valid restaurant save is required." });
+  }
+  const serialized = JSON.stringify(save);
+  if (Buffer.byteLength(serialized, "utf8") > 28 * 1024) {
+    return res.status(413).json({ error: "Your restaurant save is too large." });
+  }
+  try {
+    await ensureRestaurantCitySaveTable();
+    const result = await pool.query(
+      `INSERT INTO restaurant_city_saves (user_id, save_data, updated_at)
+       VALUES ($1, $2::jsonb, now())
+       ON CONFLICT (user_id) DO UPDATE
+       SET save_data = EXCLUDED.save_data, updated_at = now()
+       RETURNING updated_at`,
+      [session.sub, serialized]
+    );
+    res.set("Cache-Control", "no-store");
+    res.json({ saved: true, updatedAt: result.rows[0]?.updated_at ?? null });
+  } catch (error) {
+    console.error("[RESTAURANT CITY] Cloud save write failed:", error.message);
+    res.status(500).json({ error: "Could not save your restaurant progress." });
+  }
+});
+
+
+let restaurantCityInviteTableReady = false;
+let restaurantCityInviteTablePromise = null;
+async function ensureRestaurantCityInviteTable() {
+  if (restaurantCityInviteTableReady) return;
+  if (!restaurantCityInviteTablePromise) {
+    restaurantCityInviteTablePromise = pool.query(`
+      CREATE TABLE IF NOT EXISTS restaurant_city_friend_invitations (
+        id bigserial PRIMARY KEY,
+        inviter_user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE,
+        invitee_discord_id varchar(20) NOT NULL,
+        staff_role text NOT NULL CHECK (staff_role IN ('chef', 'waiter')),
+        status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'declined', 'cancelled')),
+        created_at timestamptz NOT NULL DEFAULT now(),
+        expires_at timestamptz NOT NULL DEFAULT (now() + interval '7 days'),
+        responded_at timestamptz,
+        CHECK (invitee_discord_id ~ '^[0-9]{17,20}$')
+      );
+      CREATE INDEX IF NOT EXISTS restaurant_city_invites_incoming_idx
+        ON restaurant_city_friend_invitations (invitee_discord_id, status, created_at DESC);
+      CREATE INDEX IF NOT EXISTS restaurant_city_invites_outgoing_idx
+        ON restaurant_city_friend_invitations (inviter_user_id, status, created_at DESC);
+      CREATE UNIQUE INDEX IF NOT EXISTS restaurant_city_invites_one_pending_idx
+        ON restaurant_city_friend_invitations (inviter_user_id, invitee_discord_id)
+        WHERE status = 'pending';
+    `).then(() => { restaurantCityInviteTableReady = true; })
+      .catch(error => { restaurantCityInviteTablePromise = null; throw error; });
+  }
+  await restaurantCityInviteTablePromise;
+}
+
+app.get("/api/restaurant-city/invitations", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!pool) return res.status(503).json({ error: "Friend invitations are temporarily unavailable." });
+  try {
+    await ensureRestaurantCityInviteTable();
+    const [incoming, outgoing] = await Promise.all([
+      pool.query(
+        `SELECT i.id, i.staff_role, i.status, i.created_at, i.expires_at,
+                inviter.display_name AS inviter_name, inviter.discord_username AS inviter_username
+         FROM restaurant_city_friend_invitations i
+         JOIN game_users inviter ON inviter.id = i.inviter_user_id
+         WHERE i.invitee_discord_id = $1 AND i.status = 'pending' AND i.expires_at > now()
+         ORDER BY i.created_at DESC LIMIT 50`,
+        [String(session.discordId)]
+      ),
+      pool.query(
+        `SELECT i.id, i.staff_role, i.status, i.created_at, i.expires_at,
+                recipient.display_name AS invitee_name, i.invitee_discord_id
+         FROM restaurant_city_friend_invitations i
+         LEFT JOIN game_users recipient ON recipient.discord_id = i.invitee_discord_id
+         WHERE i.inviter_user_id = $1 AND i.status IN ('pending', 'accepted', 'declined')
+         ORDER BY i.created_at DESC LIMIT 20`,
+        [session.sub]
+      )
+    ]);
+    res.set("Cache-Control", "no-store");
+    res.json({
+      incoming: incoming.rows.map(row => ({
+        id: String(row.id), role: row.staff_role, status: row.status,
+        createdAt: row.created_at, expiresAt: row.expires_at,
+        inviterName: row.inviter_name, inviterUsername: row.inviter_username
+      })),
+      outgoing: outgoing.rows.map(row => ({
+        id: String(row.id), role: row.staff_role, status: row.status,
+        createdAt: row.created_at, expiresAt: row.expires_at,
+        inviteeName: row.invitee_name || "Discord friend",
+        inviteeDiscordId: row.invitee_discord_id
+      }))
+    });
+  } catch (error) {
+    console.error("[RESTAURANT CITY] Invitation list failed:", error.message);
+    res.status(500).json({ error: "Could not load friend invitations." });
+  }
+});
+
+app.post("/api/restaurant-city/invitations", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  if (!pool) return res.status(503).json({ error: "Friend invitations are temporarily unavailable." });
+  const inviteeDiscordId = String(req.body?.inviteeDiscordId || "");
+  const role = req.body?.role;
+  if (!/^[0-9]{17,20}$/.test(inviteeDiscordId) || !["chef", "waiter"].includes(role)) {
+    return res.status(400).json({ error: "Choose a valid Discord friend and staff role." });
+  }
+  if (inviteeDiscordId === String(session.discordId)) {
+    return res.status(400).json({ error: "You cannot invite yourself." });
+  }
+  try {
+    await ensureRestaurantCityInviteTable();
+    await pool.query("UPDATE restaurant_city_friend_invitations SET status = 'cancelled' WHERE status = 'pending' AND expires_at <= now()");
+    const [rate, recipient] = await Promise.all([
+      pool.query(
+        "SELECT COUNT(*)::int AS sent FROM restaurant_city_friend_invitations WHERE inviter_user_id = $1 AND created_at > now() - interval '1 hour'",
+        [session.sub]
+      ),
+      pool.query("SELECT id FROM game_users WHERE discord_id = $1", [inviteeDiscordId])
+    ]);
+    if (Number(rate.rows[0]?.sent || 0) >= 20) {
+      return res.status(429).json({ error: "You have sent the hourly invitation limit. Please try again later." });
+    }
+    if (!recipient.rowCount) {
+      return res.status(404).json({ error: "This Discord friend needs a Barracks Friends Market profile before receiving an invitation." });
+    }
+    const created = await pool.query(
+      `INSERT INTO restaurant_city_friend_invitations (inviter_user_id, invitee_discord_id, staff_role)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (inviter_user_id, invitee_discord_id) WHERE status = 'pending'
+       DO NOTHING
+       RETURNING id, staff_role, status, created_at, expires_at`,
+      [session.sub, inviteeDiscordId, role]
+    );
+    if (!created.rowCount) {
+      return res.status(409).json({ error: "You already have a pending invitation for this friend." });
+    }
+    res.status(201).json({ invitation: {
+      id: String(created.rows[0].id), role: created.rows[0].staff_role,
+      status: created.rows[0].status, createdAt: created.rows[0].created_at,
+      expiresAt: created.rows[0].expires_at
+    }});
+  } catch (error) {
+    console.error("[RESTAURANT CITY] Invitation create failed:", error.message);
+    res.status(500).json({ error: "Could not send this invitation." });
+  }
+});
+
+app.post("/api/restaurant-city/invitations/:id/respond", async (req, res) => {
+  const session = requireSession(req, res);
+  if (!session) return;
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+  if (!pool) return res.status(503).json({ error: "Friend invitations are temporarily unavailable." });
+  const invitationId = String(req.params.id || "");
+  const response = req.body?.response;
+  if (!/^[0-9]{1,20}$/.test(invitationId) || !["accepted", "declined"].includes(response)) {
+    return res.status(400).json({ error: "Invalid invitation response." });
+  }
+  try {
+    await ensureRestaurantCityInviteTable();
+    const updated = await pool.query(
+      `UPDATE restaurant_city_friend_invitations
+       SET status = $1, responded_at = now()
+       WHERE id = $2 AND invitee_discord_id = $3
+         AND status = 'pending' AND expires_at > now()
+       RETURNING id, staff_role, status`,
+      [response, invitationId, String(session.discordId)]
+    );
+    if (!updated.rowCount) {
+      return res.status(404).json({ error: "This invitation is unavailable, expired, or belongs to another Discord account." });
+    }
+    res.json({ invitation: {
+      id: String(updated.rows[0].id), role: updated.rows[0].staff_role,
+      status: updated.rows[0].status
+    }});
+  } catch (error) {
+    console.error("[RESTAURANT CITY] Invitation response failed:", error.message);
+    res.status(500).json({ error: "Could not update this invitation." });
+  }
+});
 
 app.get("/api/notifications", async (req, res) => {
   const session = requireSession(req, res);
