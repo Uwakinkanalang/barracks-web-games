@@ -33,7 +33,7 @@ The existing Express server serves Friends Market from the site root. The Restau
 
 ## Verification still required
 
-The development branch has a passing GitHub Actions build. Runtime testing is still required for website login, Discord Activity authorization and the approved friends scope, cloud-save creation/restoration, and actual gameplay on a running development environment.
+The development branch has a passing GitHub Actions build. Runtime testing is still required for website login, Discord Activity authorization and the approved friends scope, friend invitation delivery/acceptance across two accounts, cloud-save creation/restoration, and actual gameplay on a running development environment.
 
 ## Release safety
 
