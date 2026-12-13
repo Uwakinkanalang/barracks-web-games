@@ -355,7 +355,7 @@ let restaurantCityInviteTablePromise = null;
 async function ensureRestaurantCityInviteTable() {
   if (restaurantCityInviteTableReady) return;
   if (!restaurantCityInviteTablePromise) {
-    restaurantCityInviteTablePromise = pool.query(\`
+    restaurantCityInviteTablePromise = pool.query(`
       CREATE TABLE IF NOT EXISTS restaurant_city_friend_invitations (
         id bigserial PRIMARY KEY,
         inviter_user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE,
@@ -374,7 +374,7 @@ async function ensureRestaurantCityInviteTable() {
       CREATE UNIQUE INDEX IF NOT EXISTS restaurant_city_invites_one_pending_idx
         ON restaurant_city_friend_invitations (inviter_user_id, invitee_discord_id)
         WHERE status = 'pending';
-    \`).then(() => { restaurantCityInviteTableReady = true; })
+    `).then(() => { restaurantCityInviteTableReady = true; })
       .catch(error => { restaurantCityInviteTablePromise = null; throw error; });
   }
   await restaurantCityInviteTablePromise;
@@ -388,21 +388,21 @@ app.get("/api/restaurant-city/invitations", async (req, res) => {
     await ensureRestaurantCityInviteTable();
     const [incoming, outgoing] = await Promise.all([
       pool.query(
-        \`SELECT i.id, i.staff_role, i.status, i.created_at, i.expires_at,
+        `SELECT i.id, i.staff_role, i.status, i.created_at, i.expires_at,
                 inviter.display_name AS inviter_name, inviter.discord_username AS inviter_username
          FROM restaurant_city_friend_invitations i
          JOIN game_users inviter ON inviter.id = i.inviter_user_id
          WHERE i.invitee_discord_id = $1 AND i.status = 'pending' AND i.expires_at > now()
-         ORDER BY i.created_at DESC LIMIT 50\`,
+         ORDER BY i.created_at DESC LIMIT 50`,
         [String(session.discordId)]
       ),
       pool.query(
-        \`SELECT i.id, i.staff_role, i.status, i.created_at, i.expires_at,
+        `SELECT i.id, i.staff_role, i.status, i.created_at, i.expires_at,
                 recipient.display_name AS invitee_name, i.invitee_discord_id
          FROM restaurant_city_friend_invitations i
          LEFT JOIN game_users recipient ON recipient.discord_id = i.invitee_discord_id
          WHERE i.inviter_user_id = $1 AND i.status IN ('pending', 'accepted', 'declined')
-         ORDER BY i.created_at DESC LIMIT 20\`,
+         ORDER BY i.created_at DESC LIMIT 20`,
         [session.sub]
       )
     ]);
@@ -456,11 +456,11 @@ app.post("/api/restaurant-city/invitations", async (req, res) => {
       return res.status(404).json({ error: "This Discord friend needs a Barracks Friends Market profile before receiving an invitation." });
     }
     const created = await pool.query(
-      \`INSERT INTO restaurant_city_friend_invitations (inviter_user_id, invitee_discord_id, staff_role)
+      `INSERT INTO restaurant_city_friend_invitations (inviter_user_id, invitee_discord_id, staff_role)
        VALUES ($1, $2, $3)
        ON CONFLICT (inviter_user_id, invitee_discord_id) WHERE status = 'pending'
        DO NOTHING
-       RETURNING id, staff_role, status, created_at, expires_at\`,
+       RETURNING id, staff_role, status, created_at, expires_at`,
       [session.sub, inviteeDiscordId, role]
     );
     if (!created.rowCount) {
@@ -490,11 +490,11 @@ app.post("/api/restaurant-city/invitations/:id/respond", async (req, res) => {
   try {
     await ensureRestaurantCityInviteTable();
     const updated = await pool.query(
-      \`UPDATE restaurant_city_friend_invitations
+      `UPDATE restaurant_city_friend_invitations
        SET status = $1, responded_at = now()
        WHERE id = $2 AND invitee_discord_id = $3
          AND status = 'pending' AND expires_at > now()
-       RETURNING id, staff_role, status\`,
+       RETURNING id, staff_role, status`,
       [response, invitationId, String(session.discordId)]
     );
     if (!updated.rowCount) {
