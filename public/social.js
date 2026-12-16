@@ -270,16 +270,16 @@
       data.conversations.forEach(item => {
         const button = make("button", "social-conversation" + (String(item.id) === activeConversationId ? " active" : ""));
         button.type = "button";
-        button.append(avatar(item.otherUser.avatarUrl, item.otherUser.displayName));
+        button.append(avatar(item.otherUser?.avatarUrl || "", item.name || item.otherUser?.displayName || "Group"));
         const info = make("span", "social-conversation-info");
-        info.append(make("strong", "", item.otherUser.displayName));
+        info.append(make("strong", "", item.name || item.otherUser?.displayName || "Group chat"));
         const preview = item.lastMessage
           ? ((item.lastMessageFromMe ? "You: " : "") + item.lastMessage)
           : "Start a conversation";
         info.append(make("small", "", preview));
         button.append(info);
         if (item.unreadCount > 0) button.append(make("span", "social-conversation-unread", String(item.unreadCount)));
-        button.addEventListener("click", () => openConversation(item.id, item.otherUser.displayName));
+        button.addEventListener("click", () => openConversation(item.id, item.name || item.otherUser?.displayName || "Group chat", item.type));
         target.append(button);
       });
     } catch (error) {
@@ -343,10 +343,10 @@
     }
   }
 
-  async function openConversation(id, displayName) {
+  async function openConversation(id, displayName, type) {
     activeConversationId = String(id);
     activeConversationName = displayName || "Barracks Member";
-    showConversationHeader(activeConversationName, "Private conversation");
+    showConversationHeader(activeConversationName, type === "group" ? "Group conversation" : "Private conversation");
     await loadConversations();
     await loadConversationMessages(true);
   }
@@ -396,6 +396,64 @@
       messageSearchTimer = window.setTimeout(() => searchMessageFriends(term), 250);
     });
   }
+
+  const groupSearch = $("socialGroupFriendSearch");
+  const groupNameInput = $("socialGroupName");
+  const createGroupButton = $("socialCreateGroup");
+  const groupSelected = new Map();
+  async function searchGroupFriends(term) {
+    const target = $("socialGroupFriendResults");
+    if (!target) return;
+    if (term.trim().length < 2) { empty(target, "Enter at least two characters to search."); return; }
+    try {
+      const data = await api("/api/social/people?q=" + encodeURIComponent(term.trim()));
+      const friends = data.people.filter(person => person.relation === "friends");
+      target.replaceChildren();
+      if (!friends.length) { empty(target, "No accepted friends matched."); return; }
+      friends.forEach(person => {
+        const label = make("label", "social-group-person");
+        const check = make("input");
+        check.type = "checkbox";
+        check.checked = groupSelected.has(String(person.id));
+        check.addEventListener("change", () => {
+          if (check.checked) groupSelected.set(String(person.id), person.displayName);
+          else groupSelected.delete(String(person.id));
+          createGroupButton.disabled = !groupNameInput.value.trim() || groupSelected.size < 2 || groupSelected.size > 20;
+        });
+        label.append(check, avatar(person.avatarUrl, person.displayName));
+        label.append(make("span", "", person.displayName));
+        target.append(label);
+      });
+    } catch (error) { empty(target, error.message); }
+  }
+  if (groupSearch) groupSearch.addEventListener("input", () => {
+    window.clearTimeout(messageSearchTimer);
+    const term = groupSearch.value;
+    messageSearchTimer = window.setTimeout(() => searchGroupFriends(term), 250);
+  });
+  if (groupNameInput) groupNameInput.addEventListener("input", () => {
+    if (createGroupButton) createGroupButton.disabled = !groupNameInput.value.trim() || groupSelected.size < 2 || groupSelected.size > 20;
+  });
+  if (createGroupButton) createGroupButton.addEventListener("click", async () => {
+    createGroupButton.disabled = true;
+    try {
+      const data = await api("/api/social/groups", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: groupNameInput.value.trim(), memberIds: [...groupSelected.keys()] })
+      });
+      groupSelected.clear();
+      groupNameInput.value = "";
+      groupSearch.value = "";
+      $("socialGroupFriendResults").replaceChildren();
+      empty($("socialGroupFriendResults"), "Search and select 2–20 friends.");
+      document.querySelector('[data-tab="messages"]')?.click();
+      await loadConversations();
+      await openConversation(data.conversationId, "Group chat", "group");
+    } catch (error) {
+      window.alert(error.message);
+      createGroupButton.disabled = false;
+    }
+  });
 
   const messageForm = $("socialMessageForm");
   if (messageForm) messageForm.addEventListener("submit", async event => {
