@@ -32,12 +32,19 @@ export function registerSocialRoutes(app, context) {
     return schemaPromise;
   }
 
-  async function notify(userId, actorUserId, type, title, message, link) {
+  async function notifyMany(userIds, actorUserId, type, title, message, link) {
+    const recipients = [...new Set(userIds.map(value => String(value)))];
+    if (!recipients.length) return;
     await ensureMarketNotifications();
     await pool.query(
-      "INSERT INTO market_notifications (user_id,actor_user_id,type,title,message,link) VALUES ($1,$2,$3,$4,$5,$6)",
-      [userId, actorUserId, type, title, message, link]
+      "INSERT INTO market_notifications (user_id,actor_user_id,type,title,message,link) " +
+      "SELECT recipient_id, $2, $3, $4, $5, $6 FROM unnest($1::bigint[]) AS recipients(recipient_id)",
+      [recipients, actorUserId, type, title, message, link]
     );
+  }
+
+  async function notify(userId, actorUserId, type, title, message, link) {
+    return notifyMany([userId], actorUserId, type, title, message, link);
   }
 
   async function visiblePost(postId, userId) {
@@ -192,7 +199,18 @@ export function registerSocialRoutes(app, context) {
     const session = requireSession(req, res);
     if (!session) return;
     const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 30));
-    const offset = Math.min(10000, Math.max(0, Number.parseInt(req.query.offset, 10) || 0));
+    const cursorToken = typeof req.query.cursor === "string" ? req.query.cursor : "";
+    let cursor = null;
+    if (cursorToken) {
+      try {
+        const decoded = JSON.parse(Buffer.from(cursorToken, "base64url").toString("utf8"));
+        if (!decoded || typeof decoded.createdAt !== "string" || !Number.isFinite(Date.parse(decoded.createdAt)) ||
+            !/^[1-9][0-9]{0,17}$/.test(String(decoded.id))) throw new Error("Invalid cursor");
+        cursor = { createdAt: decoded.createdAt, id: String(decoded.id) };
+      } catch {
+        return res.status(400).json({ error: "Invalid feed cursor. Refresh the feed and try again." });
+      }
+    }
     try {
       await ensureSchema();
       const q = await pool.query(
@@ -205,11 +223,18 @@ export function registerSocialRoutes(app, context) {
         "SELECT 1 FROM social_friendships f WHERE f.status='accepted' AND " +
         "LEAST(f.requester_user_id,f.addressee_user_id)=LEAST(p.user_id,$1::bigint) AND " +
         "GREATEST(f.requester_user_id,f.addressee_user_id)=GREATEST(p.user_id,$1::bigint)))) " +
-        "ORDER BY p.created_at DESC,p.id DESC LIMIT $2 OFFSET $3",
-        [session.sub, limit, offset]
+        "AND ($2::timestamptz IS NULL OR (p.created_at,p.id)<($2::timestamptz,$3::bigint)) " +
+        "ORDER BY p.created_at DESC,p.id DESC LIMIT $4",
+        [session.sub, cursor?.createdAt || null, cursor?.id || null, limit + 1]
       );
+      const hasMore = q.rows.length > limit;
+      const rows = hasMore ? q.rows.slice(0, limit) : q.rows;
+      const last = rows[rows.length - 1];
+      const nextCursor = hasMore && last
+        ? Buffer.from(JSON.stringify({ createdAt: last.created_at.toISOString(), id: String(last.id) })).toString("base64url")
+        : null;
       res.set("Cache-Control", "no-store");
-      res.json({ posts: q.rows.map(row => ({
+      res.json({ nextCursor, hasMore, posts: rows.map(row => ({
         id: String(row.id), content: row.content, visibility: row.visibility, createdAt: row.created_at,
         user: { id: String(row.user_id), displayName: row.display_name, avatarUrl: row.avatar_url, profileSlug: row.profile_slug },
         reactionCount: Number(row.reaction_count || 0), commentCount: Number(row.comment_count || 0),
@@ -390,9 +415,10 @@ export function registerSocialRoutes(app, context) {
         "INSERT INTO social_conversation_members (conversation_id,user_id) SELECT $1,member_id FROM unnest($2::bigint[]) AS members(member_id) ON CONFLICT DO NOTHING",
         [conversationId, [String(session.sub), ...memberIds]]
       );
-      for (const friendId of memberIds) {
-        try { await notify(friendId, session.sub, "group_message", "Added to a group", "added you to " + name + ".", "/messages"); }
-        catch (notifyError) { console.error("[SOCIAL] Group notification failed:", notifyError.message); }
+      try {
+        await notifyMany(memberIds, session.sub, "group_message", "Added to a group", "added you to " + name + ".", "/messages");
+      } catch (notifyError) {
+        console.error("[SOCIAL] Group notifications failed:", notifyError.message);
       }
       res.status(201).json({ ok: true, conversationId: String(conversationId) });
     } catch (error) {
@@ -541,11 +567,17 @@ export function registerSocialRoutes(app, context) {
       await pool.query("UPDATE social_conversations SET updated_at=now(),last_message_at=now() WHERE id=$1", [req.params.id]);
       await pool.query("UPDATE social_conversation_members SET last_read_at=now() WHERE conversation_id=$1 AND user_id=$2", [req.params.id, session.sub]);
       const recipients = await pool.query("SELECT user_id FROM social_conversation_members WHERE conversation_id=$1 AND user_id<>$2", [req.params.id, session.sub]);
-      for (const recipient of recipients.rows) {
-        try {
-          const isGroup = conversation.rows[0].conversation_type === "group";
-          await notify(recipient.user_id, session.sub, isGroup ? "group_message" : "direct_message", isGroup ? "New group message" : "New message", isGroup ? "sent a message in your group." : "sent you a message.", "/messages");
-        } catch (notifyError) { console.error("[SOCIAL] Message notification failed:", notifyError.message); }
+      const isGroup = conversation.rows[0].conversation_type === "group";
+      try {
+        await notifyMany(
+          recipients.rows.map(row => row.user_id), session.sub,
+          isGroup ? "group_message" : "direct_message",
+          isGroup ? "New group message" : "New message",
+          isGroup ? "sent a message in your group." : "sent you a message.",
+          "/messages"
+        );
+      } catch (notifyError) {
+        console.error("[SOCIAL] Message notifications failed:", notifyError.message);
       }
       res.status(201).json({ ok: true, message: {
         id: String(inserted.rows[0].id), body: inserted.rows[0].body,
