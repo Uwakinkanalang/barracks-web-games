@@ -107,3 +107,6 @@
 .social-group-person input{accent-color:var(--green);width:16px;height:16px;flex:none}
 .social-group-person .social-avatar{width:32px;height:32px;flex-basis:32px;border-radius:10px}
 .social-inbox #socialCreateGroup{width:100%;margin:2px 0 8px}
+
+.social-load-more{display:block;width:100%;margin-top:12px;min-height:42px}
+.social-load-more[hidden]{display:none}
