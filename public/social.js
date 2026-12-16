@@ -281,6 +281,7 @@
     if (!target || !activeConversationId) return;
     try {
       const data = await api("/api/social/conversations/" + encodeURIComponent(activeConversationId) + "/messages");
+      const shouldStickToBottom = target.scrollHeight - target.scrollTop - target.clientHeight < 90;
       target.replaceChildren();
       if (!data.messages.length) {
         empty(target, "No messages yet. Say hello to your friend.");
@@ -295,7 +296,7 @@
           target.append(row);
         });
       }
-      target.scrollTop = target.scrollHeight;
+      if (shouldStickToBottom) target.scrollTop = target.scrollHeight;
       if (input) input.disabled = false;
       if (send) send.disabled = false;
       if (markRead) {
