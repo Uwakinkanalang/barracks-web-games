@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111812">
-<title>Barracks Friends Market | Buy, Sell & Connect</title>
-<meta name="description" content="Buy, sell, collect, and connect with fellow Barracks members in the Barracks Friends Market.">
+<title>Barracks Friends | Barracks Social Network</title>
+<meta name="description" content="Connect with Barracks members, share updates, message friends, and visit the Barracks marketplace.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Barracks Friends Market">
 <meta property="og:title" content="Barracks Friends Market">
@@ -151,15 +151,65 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 .public-profile-hero .heart-button{position:absolute;top:20px;right:20px;margin:0;z-index:3;min-height:36px;padding:0 14px}
 @media(max-width:680px){.public-profile-hero .heart-button{top:12px;right:12px;min-height:32px;padding:0 10px;font-size:10px}}
 </style>
-<meta name="robots" content="index,follow"></head>
+<meta name="robots" content="index,follow"><link rel="stylesheet" href="/social.css?v=5">
+</head>
 <body>
 <header><div class="wrap nav">
- <a class="brand" href="/marketplace" aria-label="Barracks Friends Market home"><div class="brandmark" aria-hidden="true">♟</div><div>BARRACKS <small>FRIENDS MARKET</small></div></a>
- <nav class="navlinks"><button class="active" data-tab="market" data-route="/marketplace">Marketplace</button><button data-tab="collection" data-route="/friends">My Friends</button><button data-tab="profile" data-route="/profile">My Profile</button><button data-tab="rankings" data-route="/rankings">Rankings</button></nav>
+ <a class="brand" href="/home" aria-label="Barracks Friends home"><div class="brandmark" aria-hidden="true">♟</div><div>BARRACKS <small>FRIENDS SOCIAL</small></div></a>
+ <nav class="navlinks"><button data-tab="home" data-route="/home">Home</button><button data-tab="friends" data-route="/friends">Friends</button><button data-tab="messages" data-route="/messages">Messages</button><button class="active" data-tab="market" data-route="/marketplace">Marketplace</button><button data-tab="collection" data-route="/collection">My Collection</button><button data-tab="profile" data-route="/profile">My Profile</button><button data-tab="rankings" data-route="/rankings">Rankings</button></nav>
  <div class="header-actions" style="display:flex;align-items:center;gap:8px"><section class="join-required" id="joinBarracksNotice" aria-live="polite"><a href="https://discord.gg/BsRBy4zgUe" target="_blank" rel="noopener noreferrer">Join Barracks Discord ↗</a></section><div class="wallet" id="walletDisplay" hidden><span id="walletPrefix">₱</span><span id="walletAmount">Loading…</span></div><div class="notification-wrap" id="notificationWrap" hidden><button class="notification-btn" id="notificationBtn" type="button" aria-label="Notifications" aria-expanded="false"><span aria-hidden="true">🔔</span><span class="notification-count" id="notificationCount" hidden>0</span></button><div class="notification-panel" id="notificationPanel" hidden><div class="notification-head"><strong>Notifications</strong><button type="button" id="markNotificationsRead">Mark all as read</button></div><div id="notificationList" class="notification-list"><div class="notification-empty">Loading notifications…</div></div></div></div><button class="buy" id="authBtn" style="padding:10px 14px">Login with Discord</button><button class="iconbtn mobile" id="menuBtn">☰</button></div>
 </div></header>
 <main class="wrap">
- <div id="marketplaceIntro">
+ 
+  <section id="home" class="section">
+   <div class="social-page-head"><div><div class="eyebrow">Barracks community</div><h2>News Feed</h2><p>Share updates and catch up with your friends.</p></div><span class="social-live">● COMMUNITY</span></div>
+   <div class="social-layout">
+    <section class="social-panel social-composer">
+     <div class="social-panel-title">Create a post</div>
+     <textarea id="socialPostText" maxlength="2000" placeholder="What's happening in Barracks?"></textarea>
+     <div class="social-compose-actions"><select id="socialPostVisibility" aria-label="Post audience"><option value="friends">Friends</option><option value="public">Public</option></select><button class="social-primary" id="socialPublishButton" type="button">Publish post</button></div>
+     <small>Text posts are ready now. Photo and video uploads will come in a later phase.</small>
+    </section>
+    <section class="social-feed-column"><div class="social-section-title">Latest updates</div><div id="socialFeed"><div class="empty">Sign in to see the Barracks feed.</div></div><button id="socialLoadMore" class="social-primary social-load-more" type="button" hidden>Load more posts</button></section>
+   </div>
+  </section>
+  <section id="friends" class="section">
+   <div class="social-page-head"><div><div class="eyebrow">Your community</div><h2>Friends</h2><p>Connect with Barracks members and manage your friend requests.</p></div></div>
+   <div class="social-friends-grid">
+    <section class="social-panel"><div class="social-panel-title">Find people</div><input id="socialPeopleSearch" class="social-search" type="search" placeholder="Search members by name…" autocomplete="off"><div id="socialPeopleResults" class="social-people-list"><div class="social-empty">Search for members to connect.</div></div></section>
+    <section class="social-panel"><div class="social-panel-title">Friend requests <span id="socialIncomingCount" class="social-count">0</span></div><div id="socialIncomingRequests" class="social-people-list"><div class="social-empty">Sign in to check requests.</div></div><div class="social-subhead">Sent requests</div><div id="socialOutgoingRequests" class="social-people-list"><div class="social-empty">No sent requests.</div></div></section>
+    <section class="social-panel social-friends-panel"><div class="social-panel-title">Your friends <span id="socialFriendsCount" class="social-count">0</span></div><div id="socialFriendsList" class="social-people-list"><div class="social-empty">Sign in to see your friends.</div></div></section>
+   </div>
+  </section>
+
+  <section id="messages" class="section">
+   <div class="social-page-head"><div><div class="eyebrow">Private conversations</div><h2>Messages</h2><p>Chat with your accepted Barracks friends.</p></div><span class="social-live">● PRIVATE CHAT</span></div>
+   <div class="social-messenger">
+    <aside class="social-panel social-inbox">
+     <div class="social-panel-title">Start a conversation</div>
+     <input id="socialMessageFriendSearch" class="social-search" type="search" placeholder="Find an accepted friend…" autocomplete="off" aria-label="Find a friend to message">
+     <div id="socialMessageFriendResults" class="social-people-list"><div class="social-empty">Search for an accepted friend.</div></div>
+     <div class="social-subhead">Create a group chat</div>
+     <input id="socialGroupName" class="social-search" maxlength="60" placeholder="Group name" aria-label="Group name">
+     <input id="socialGroupFriendSearch" class="social-search" type="search" placeholder="Search friends to add…" autocomplete="off" aria-label="Search friends for group">
+     <div id="socialGroupFriendResults" class="social-people-list"><div class="social-empty">Search and select 2–20 friends.</div></div>
+     <button id="socialCreateGroup" class="social-primary" type="button" disabled>Create group</button>
+     <div class="social-subhead">Your conversations</div>
+     <div id="socialConversationsList" class="social-conversations-list"><div class="social-empty">Sign in to load your conversations.</div></div>
+    </aside>
+    <section class="social-panel social-chat-panel">
+     <div id="socialConversationHeader" class="social-chat-header"><div><strong>Select a conversation</strong><small>Your private messages will appear here.</small></div></div>
+     <div id="socialMessagesThread" class="social-messages-thread" aria-live="polite"><div class="social-empty">Choose a friend or an existing conversation to start chatting.</div></div>
+     <form id="socialMessageForm" class="social-message-form">
+      <textarea id="socialMessageInput" maxlength="2000" rows="2" placeholder="Write a message…" aria-label="Write a message" disabled></textarea>
+      <button id="socialMessageSend" class="social-primary" type="submit" disabled>Send</button>
+     </form>
+     <small class="social-chat-note">Text messages up to 2,000 characters. Group chats support up to 20 invited friends.</small>
+    </section>
+   </div>
+  </section>
+
+  <div id="marketplaceIntro">
  <section class="hero">
   <div><div class="eyebrow">A Barracks social game</div><h1>Meet. Collect.<br><span>Make friends.</span></h1><p>Every Barracks member is always in the market. Make an offer, collect friends, and earn bCash when someone offers more for a member you own.</p></div>
   <div class="heroart"><div class="floatlabel fl1">✦ COMMUNITY MARKET</div><div class="avatars"><div class="avatar">🧑🏻‍🚀</div><div class="avatar">👩🏽‍🎤</div><div class="avatar">🧑🏼‍🎨</div></div><div class="floatlabel fl2">♥ FRIENDS FOREVER</div></div>
@@ -187,7 +237,7 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
   </div>
  </section>
  <section id="collection" class="section">
-  <div class="toolbar"><div><div class="eyebrow">Your collection</div><h2>My Friends</h2><p>Members you currently own will appear here.</p></div></div>
+  <div class="toolbar"><div><div class="eyebrow">Your collection</div><h2>My Collection</h2><p>Members you currently own will appear here.</p></div></div>
   <div class="cards" id="collectionCards"><div class="empty">Your collection is empty in this preview.</div></div>
  </section>
  <section id="profile" class="section">
@@ -210,15 +260,15 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
   </div>
  </section>
 </main>
-<footer class="wrap footer"><span>© Barracks Friends Market · Community game</span><span>Automatic ownership · Higher offers · bCash economy</span></footer>
+<footer class="wrap footer"><span>© Barracks Friends · Barracks community</span><span>Automatic ownership · Higher offers · bCash economy</span></footer>
 <div class="toast" id="toast"></div>
 <script>
 function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600)}
-const routeTabs={"/marketplace":"market","/friends":"collection","/profile":"profile","/rankings":"rankings"};
-const tabRoutes={market:"/marketplace",collection:"/friends",profile:"/profile",rankings:"/rankings"};
+const routeTabs={"/home":"home","/friends":"friends","/messages":"messages","/marketplace":"market","/collection":"collection","/profile":"profile","/rankings":"rankings"};
+const tabRoutes={home:"/home",friends:"/friends",messages:"/messages",market:"/marketplace",collection:"/collection",profile:"/profile",rankings:"/rankings"};
 function setMarketplaceIntro(tab){const intro=document.getElementById("marketplaceIntro");if(intro)intro.hidden=tab!=="market";}
 function activateTab(tab,updateHistory=false){
- if(!tabRoutes[tab])tab="market";
+ if(!tabRoutes[tab])tab="home";
  const path=window.location.pathname;
  const isMainRoute=Boolean(routeTabs[path]);
  const isPublicProfile=path!=="/"&&path!=="/index.html"&&path!=="/friends-market"&&!isMainRoute;
@@ -229,14 +279,14 @@ function activateTab(tab,updateHistory=false){
  if(updateHistory&&path!==tabRoutes[tab])history.pushState({tab}, "", tabRoutes[tab]);
 }
 function tabFromLocation(){return routeTabs[window.location.pathname]||"market";}
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab,true)));
-const initialTab=routeTabs[window.location.pathname]||new URLSearchParams(window.location.search).get("tab")||"market";
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{activateTab(b.dataset.tab,true);document.querySelector(".navlinks")?.classList.remove("mobile-open");}));
+const initialTab=routeTabs[window.location.pathname]||new URLSearchParams(window.location.search).get("tab")||"home";
 activateTab(initialTab);
-if(window.location.pathname==="/"||window.location.pathname==="/index.html"||window.location.pathname==="/friends-market")history.replaceState({tab:"market"},"","/marketplace");
+if(window.location.pathname==="/"||window.location.pathname==="/index.html"||window.location.pathname==="/friends-market")history.replaceState({tab:"home"},"","/home");
 window.addEventListener("popstate",()=>activateTab(tabFromLocation()));
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));document.dispatchEvent(new CustomEvent("market-filter",{detail:b.dataset.filter}));}));
 document.getElementById("search").addEventListener("input",e=>document.dispatchEvent(new CustomEvent("market-search",{detail:e.target.value})));
-document.getElementById("menuBtn").addEventListener("click",()=>toast("Use the navigation tabs to explore the market."));
+document.getElementById("menuBtn").addEventListener("click",()=>{const nav=document.querySelector(".navlinks");if(nav)nav.classList.toggle("mobile-open");});
 ;
 const authBtn=document.getElementById("authBtn");
 async function refreshAuth(){
@@ -259,6 +309,7 @@ authBtn.addEventListener("click",async()=>{
 refreshAuth();
 </script>
 <script src="/market.js?v=owner-public-profile-20261210"></script>
+<script src="/social.js?v=6"></script>
 <script>
 (async function loadRankingsFallback() {
   const groups = [
