@@ -92,3 +92,7 @@
 .social-chat-note{margin-top:9px;color:var(--muted);font-size:9px;line-height:1.5}
 @media(max-width:800px){.social-messenger{grid-template-columns:1fr;min-height:0}.social-chat-panel{min-height:480px}.social-conversations-list{max-height:240px}.social-messages-thread{min-height:260px;max-height:420px}}
 @media(max-width:580px){.social-messenger{gap:12px}.social-message{max-width:94%}.social-message-form textarea{font-size:16px}.social-message-form button{min-height:46px}}
+
+
+.social-nav-unread{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;margin-left:5px;border-radius:999px;background:#b5ed83;color:#142014;font-size:9px;font-weight:950;vertical-align:middle}
+.navlinks [data-tab="messages"]{white-space:nowrap}
