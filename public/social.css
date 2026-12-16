@@ -96,3 +96,9 @@
 
 .social-nav-unread{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;margin-left:5px;border-radius:999px;background:#b5ed83;color:#142014;font-size:9px;font-weight:950;vertical-align:middle}
 .navlinks [data-tab="messages"]{white-space:nowrap}
+
+.social-message-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+.social-message-meta small{margin:0}
+.social-message-delete{border:0;background:transparent;color:#a7b6a8;font-size:10px;padding:2px 4px;cursor:pointer}
+.social-message-delete:hover{color:#ff9a9a;text-decoration:underline}
+.social-message-delete:disabled{opacity:.5;cursor:wait}
