@@ -387,7 +387,7 @@ export function registerSocialRoutes(app, context) {
       );
       const conversationId = created.rows[0].id;
       await pool.query(
-        "INSERT INTO social_conversation_members (conversation_id,user_id) SELECT $1,member_id FROM unnest($2::bigint[]) AS member_id ON CONFLICT DO NOTHING",
+        "INSERT INTO social_conversation_members (conversation_id,user_id) SELECT $1,member_id FROM unnest($2::bigint[]) AS members(member_id) ON CONFLICT DO NOTHING",
         [conversationId, [String(session.sub), ...memberIds]]
       );
       for (const friendId of memberIds) {
