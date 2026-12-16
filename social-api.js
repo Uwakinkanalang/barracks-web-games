@@ -55,7 +55,7 @@ export function registerSocialRoutes(app, context) {
         "a.display_name AS addressee_name,a.avatar_url AS addressee_avatar,a.profile_slug AS addressee_slug " +
         "FROM social_friendships f JOIN game_users r ON r.id=f.requester_user_id " +
         "JOIN game_users a ON a.id=f.addressee_user_id " +
-        "WHERE f.status='accepted' OR f.requester_user_id=$1 OR f.addressee_user_id=$1 " +
+        "WHERE f.requester_user_id=$1 OR f.addressee_user_id=$1 " +
         "ORDER BY f.created_at DESC LIMIT 200",
         [session.sub]
       );
