@@ -369,7 +369,7 @@ export function registerSocialRoutes(app, context) {
     if (!session) return;
     if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
     const targetId = String(req.body?.userId || "");
-    if (!/^[1-9]\\d{0,17}$/.test(targetId) || targetId === String(session.sub)) {
+    if (!/^[1-9][0-9]{0,17}$/.test(targetId) || targetId === String(session.sub)) {
       return res.status(400).json({ error: "Choose a valid friend to message." });
     }
     try {
@@ -403,7 +403,7 @@ export function registerSocialRoutes(app, context) {
   app.get("/api/social/conversations/:id/messages", async (req, res) => {
     const session = requireSession(req, res);
     if (!session) return;
-    if (!/^[1-9]\\d{0,17}$/.test(String(req.params.id || ""))) return res.status(400).json({ error: "Invalid conversation." });
+    if (!/^[1-9][0-9]{0,17}$/.test(String(req.params.id || ""))) return res.status(400).json({ error: "Invalid conversation." });
     const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
     try {
       await ensureSchema();
@@ -452,7 +452,7 @@ export function registerSocialRoutes(app, context) {
     const session = requireSession(req, res);
     if (!session) return;
     if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
-    if (!/^[1-9]\\d{0,17}$/.test(String(req.params.id || ""))) return res.status(400).json({ error: "Invalid conversation." });
+    if (!/^[1-9][0-9]{0,17}$/.test(String(req.params.id || ""))) return res.status(400).json({ error: "Invalid conversation." });
     const body = typeof req.body?.body === "string" ? req.body.body.trim() : "";
     if (!body || body.length > 2000) return res.status(400).json({ error: "Messages must contain 1 to 2,000 characters." });
     try {
