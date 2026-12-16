@@ -229,6 +229,172 @@
       timer = setTimeout(() => searchPeople(term), 250);
     });
   }
+
+  let activeConversationId = "";
+  let activeConversationName = "";
+  let messageSearchTimer = null;
+
+  function showConversationHeader(name, subtitle) {
+    const header = $("socialConversationHeader");
+    if (!header) return;
+    header.replaceChildren();
+    const identity = make("div");
+    identity.append(make("strong", "", name || "Select a conversation"));
+    identity.append(make("small", "", subtitle || "Your private messages will appear here."));
+    header.append(identity);
+  }
+
+  async function loadConversations() {
+    const target = $("socialConversationsList");
+    if (!target) return;
+    try {
+      const data = await api("/api/social/conversations");
+      target.replaceChildren();
+      if (!data.conversations.length) {
+        empty(target, "No conversations yet. Search for an accepted friend above.");
+        return;
+      }
+      data.conversations.forEach(item => {
+        const button = make("button", "social-conversation" + (String(item.id) === activeConversationId ? " active" : ""));
+        button.type = "button";
+        button.append(avatar(item.otherUser.avatarUrl, item.otherUser.displayName));
+        const info = make("span", "social-conversation-info");
+        info.append(make("strong", "", item.otherUser.displayName));
+        const preview = item.lastMessage
+          ? ((item.lastMessageFromMe ? "You: " : "") + item.lastMessage)
+          : "Start a conversation";
+        info.append(make("small", "", preview));
+        button.append(info);
+        if (item.unreadCount > 0) button.append(make("span", "social-conversation-unread", String(item.unreadCount)));
+        button.addEventListener("click", () => openConversation(item.id, item.otherUser.displayName));
+        target.append(button);
+      });
+    } catch (error) {
+      empty(target, error.message);
+    }
+  }
+
+  async function loadConversationMessages(markRead) {
+    const target = $("socialMessagesThread");
+    const input = $("socialMessageInput");
+    const send = $("socialMessageSend");
+    if (!target || !activeConversationId) return;
+    try {
+      const data = await api("/api/social/conversations/" + encodeURIComponent(activeConversationId) + "/messages");
+      target.replaceChildren();
+      if (!data.messages.length) {
+        empty(target, "No messages yet. Say hello to your friend.");
+      } else {
+        data.messages.forEach(message => {
+          const row = make("article", "social-message" + (message.fromMe ? " is-mine" : ""));
+          if (!message.fromMe) row.append(avatar(message.sender.avatarUrl, message.sender.displayName));
+          const bubble = make("div", "social-message-bubble");
+          bubble.append(make("div", "", message.body));
+          bubble.append(make("small", "", timeLabel(message.createdAt)));
+          row.append(bubble);
+          target.append(row);
+        });
+      }
+      target.scrollTop = target.scrollHeight;
+      if (input) input.disabled = false;
+      if (send) send.disabled = false;
+      if (markRead) {
+        await api("/api/social/conversations/" + encodeURIComponent(activeConversationId) + "/read", { method: "POST" });
+        await loadConversations();
+      }
+    } catch (error) {
+      empty(target, error.message);
+      if (input) input.disabled = true;
+      if (send) send.disabled = true;
+    }
+  }
+
+  async function openConversation(id, displayName) {
+    activeConversationId = String(id);
+    activeConversationName = displayName || "Barracks Member";
+    showConversationHeader(activeConversationName, "Private conversation");
+    await loadConversations();
+    await loadConversationMessages(true);
+  }
+
+  async function startConversation(userId, displayName) {
+    try {
+      const data = await api("/api/social/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId })
+      });
+      document.querySelector('[data-tab="messages"]')?.click();
+      await openConversation(data.conversationId, displayName);
+    } catch (error) {
+      window.alert(error.message);
+    }
+  }
+
+  async function searchMessageFriends(term) {
+    const target = $("socialMessageFriendResults");
+    if (!target) return;
+    if (term.trim().length < 2) {
+      empty(target, "Enter at least two characters to search.");
+      return;
+    }
+    try {
+      const data = await api("/api/social/people?q=" + encodeURIComponent(term.trim()));
+      const friends = data.people.filter(person => person.relation === "friends");
+      target.replaceChildren();
+      if (!friends.length) {
+        empty(target, "No accepted friends matched. Add the member on the Friends page first.");
+        return;
+      }
+      friends.forEach(person => {
+        target.append(personCard(person, "Message", "primary", () => startConversation(person.id, person.displayName)));
+      });
+    } catch (error) {
+      empty(target, error.message);
+    }
+  }
+
+  const messageFriendSearch = $("socialMessageFriendSearch");
+  if (messageFriendSearch) {
+    messageFriendSearch.addEventListener("input", () => {
+      window.clearTimeout(messageSearchTimer);
+      const term = messageFriendSearch.value;
+      messageSearchTimer = window.setTimeout(() => searchMessageFriends(term), 250);
+    });
+  }
+
+  const messageForm = $("socialMessageForm");
+  if (messageForm) messageForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const input = $("socialMessageInput");
+    const send = $("socialMessageSend");
+    const body = input.value.trim();
+    if (!activeConversationId || !body) return;
+    send.disabled = true;
+    try {
+      await api("/api/social/conversations/" + encodeURIComponent(activeConversationId) + "/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body })
+      });
+      input.value = "";
+      await loadConversationMessages(false);
+      await loadConversations();
+    } catch (error) {
+      window.alert(error.message);
+    } finally {
+      send.disabled = false;
+    }
+  });
+
+  showConversationHeader("Select a conversation", "Your private messages will appear here.");
+  loadConversations();
+  window.setInterval(async () => {
+    if (document.visibilityState !== "visible") return;
+    await loadConversations();
+    if (activeConversationId) await loadConversationMessages(false);
+  }, 6000);
+
   loadFeed();
   loadFriends();
 })();
