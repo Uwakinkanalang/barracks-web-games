@@ -249,6 +249,19 @@
     if (!target) return;
     try {
       const data = await api("/api/social/conversations");
+      const unreadTotal = data.conversations.reduce((total, item) => total + Number(item.unreadCount || 0), 0);
+      const messagesTab = document.querySelector('[data-tab="messages"]');
+      if (messagesTab) {
+        let badge = messagesTab.querySelector(".social-nav-unread");
+        if (unreadTotal > 0) {
+          if (!badge) { badge = make("span", "social-nav-unread"); messagesTab.append(badge); }
+          badge.textContent = unreadTotal > 99 ? "99+" : String(unreadTotal);
+          messagesTab.setAttribute("aria-label", "Messages, " + unreadTotal + " unread");
+        } else {
+          badge?.remove();
+          messagesTab.removeAttribute("aria-label");
+        }
+      }
       target.replaceChildren();
       if (!data.conversations.length) {
         empty(target, "No conversations yet. Search for an accepted friend above.");
