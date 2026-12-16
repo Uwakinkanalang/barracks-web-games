@@ -339,25 +339,22 @@ export function registerSocialRoutes(app, context) {
     try {
       await ensureSchema();
       const q = await pool.query(
-        "SELECT c.id, other.id AS other_user_id, other.display_name AS other_name, other.avatar_url AS other_avatar, other.profile_slug AS other_slug, " +
-        "last.body AS last_message, last.sender_user_id AS last_sender_user_id, last.created_at AS last_message_created_at, " +
+        "SELECT c.id,c.conversation_type,c.group_name,other.id AS other_user_id,COALESCE(other.display_name,c.group_name,'Barracks Group') AS other_name,other.avatar_url AS other_avatar,other.profile_slug AS other_slug," +
+        "last.body AS last_message,last.sender_user_id AS last_sender_user_id,last.created_at AS last_message_created_at," +
         "(SELECT COUNT(*)::int FROM social_messages unread WHERE unread.conversation_id=c.id AND unread.deleted_at IS NULL AND unread.sender_user_id<>$1 AND unread.created_at>COALESCE(mine.last_read_at,'epoch'::timestamptz)) AS unread_count " +
-        "FROM social_conversations c " +
-        "JOIN social_conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=$1 " +
-        "JOIN social_conversation_members peer ON peer.conversation_id=c.id AND peer.user_id<>$1 " +
-        "JOIN game_users other ON other.id=peer.user_id " +
+        "FROM social_conversations c JOIN social_conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=$1 " +
+        "LEFT JOIN social_conversation_members peer ON peer.conversation_id=c.id AND peer.user_id<>$1 AND c.conversation_type='direct' " +
+        "LEFT JOIN game_users other ON other.id=peer.user_id " +
         "LEFT JOIN LATERAL (SELECT m.body,m.sender_user_id,m.created_at FROM social_messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY m.created_at DESC,m.id DESC LIMIT 1) last ON true " +
-        "WHERE c.conversation_type='direct' ORDER BY COALESCE(last.created_at,c.updated_at) DESC,c.id DESC LIMIT 100",
-        [session.sub]
+        "ORDER BY COALESCE(last.created_at,c.updated_at) DESC,c.id DESC LIMIT 100", [session.sub]
       );
       res.set("Cache-Control", "no-store");
       res.json({ conversations: q.rows.map(row => ({
-        id: String(row.id),
-        otherUser: { id: String(row.other_user_id), displayName: row.other_name, avatarUrl: row.other_avatar, profileSlug: row.other_slug },
-        lastMessage: row.last_message || "",
-        lastMessageFromMe: String(row.last_sender_user_id || "") === String(session.sub),
-        lastMessageAt: row.last_message_created_at || null,
-        unreadCount: Number(row.unread_count || 0)
+        id: String(row.id), type: row.conversation_type,
+        name: row.conversation_type === "group" ? (row.group_name || "Barracks Group") : row.other_name,
+        otherUser: row.other_user_id ? { id: String(row.other_user_id), displayName: row.other_name, avatarUrl: row.other_avatar, profileSlug: row.other_slug } : null,
+        lastMessage: row.last_message || "", lastMessageFromMe: String(row.last_sender_user_id || "") === String(session.sub),
+        lastMessageAt: row.last_message_created_at || null, unreadCount: Number(row.unread_count || 0)
       }))});
     } catch (error) {
       console.error("[SOCIAL] Conversations lookup failed:", error.message);
