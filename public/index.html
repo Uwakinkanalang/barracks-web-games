@@ -189,6 +189,11 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
      <div class="social-panel-title">Start a conversation</div>
      <input id="socialMessageFriendSearch" class="social-search" type="search" placeholder="Find an accepted friend…" autocomplete="off" aria-label="Find a friend to message">
      <div id="socialMessageFriendResults" class="social-people-list"><div class="social-empty">Search for an accepted friend.</div></div>
+     <div class="social-subhead">Create a group chat</div>
+     <input id="socialGroupName" class="social-search" maxlength="60" placeholder="Group name" aria-label="Group name">
+     <input id="socialGroupFriendSearch" class="social-search" type="search" placeholder="Search friends to add…" autocomplete="off" aria-label="Search friends for group">
+     <div id="socialGroupFriendResults" class="social-people-list"><div class="social-empty">Search and select 2–20 friends.</div></div>
+     <button id="socialCreateGroup" class="social-primary" type="button" disabled>Create group</button>
      <div class="social-subhead">Your conversations</div>
      <div id="socialConversationsList" class="social-conversations-list"><div class="social-empty">Sign in to load your conversations.</div></div>
     </aside>
@@ -199,7 +204,7 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
       <textarea id="socialMessageInput" maxlength="2000" rows="2" placeholder="Write a message…" aria-label="Write a message" disabled></textarea>
       <button id="socialMessageSend" class="social-primary" type="submit" disabled>Send</button>
      </form>
-     <small class="social-chat-note">Text messages up to 2,000 characters. Photo, video, and group chats will be added in later phases.</small>
+     <small class="social-chat-note">Text messages up to 2,000 characters. Group chats support up to 20 invited friends.</small>
     </section>
    </div>
   </section>
