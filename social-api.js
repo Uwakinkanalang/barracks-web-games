@@ -518,31 +518,34 @@ export function registerSocialRoutes(app, context) {
     try {
       await ensureSchema();
       const conversation = await pool.query(
-        "SELECT c.id,peer.user_id AS other_user_id FROM social_conversations c " +
+        "SELECT c.id,c.conversation_type,peer.user_id AS other_user_id FROM social_conversations c " +
         "JOIN social_conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=$2 " +
-        "JOIN social_conversation_members peer ON peer.conversation_id=c.id AND peer.user_id<>$2 " +
-        "WHERE c.id=$1 AND c.conversation_type='direct' LIMIT 1",
+        "LEFT JOIN social_conversation_members peer ON peer.conversation_id=c.id AND peer.user_id<>$2 AND c.conversation_type='direct' " +
+        "WHERE c.id=$1 LIMIT 1",
         [req.params.id, session.sub]
       );
       if (!conversation.rowCount) return res.status(404).json({ error: "Conversation not found." });
-      const otherUserId = conversation.rows[0].other_user_id;
-      const friendship = await pool.query(
-        "SELECT 1 FROM social_friendships f WHERE f.status='accepted' AND " +
-        "LEAST(f.requester_user_id,f.addressee_user_id)=LEAST($1::bigint,$2::bigint) AND " +
-        "GREATEST(f.requester_user_id,f.addressee_user_id)=GREATEST($1::bigint,$2::bigint) LIMIT 1",
-        [session.sub, otherUserId]
-      );
-      if (!friendship.rowCount) return res.status(403).json({ error: "You must be friends to send messages." });
+      if (conversation.rows[0].conversation_type === "direct") {
+        const friendship = await pool.query(
+          "SELECT 1 FROM social_friendships f WHERE f.status='accepted' AND " +
+          "LEAST(f.requester_user_id,f.addressee_user_id)=LEAST($1::bigint,$2::bigint) AND " +
+          "GREATEST(f.requester_user_id,f.addressee_user_id)=GREATEST($1::bigint,$2::bigint) LIMIT 1",
+          [session.sub, conversation.rows[0].other_user_id]
+        );
+        if (!friendship.rowCount) return res.status(403).json({ error: "You must be friends to send messages." });
+      }
       const inserted = await pool.query(
         "INSERT INTO social_messages (conversation_id,sender_user_id,body) VALUES ($1,$2,$3) RETURNING id,body,created_at",
         [req.params.id, session.sub, body]
       );
       await pool.query("UPDATE social_conversations SET updated_at=now(),last_message_at=now() WHERE id=$1", [req.params.id]);
       await pool.query("UPDATE social_conversation_members SET last_read_at=now() WHERE conversation_id=$1 AND user_id=$2", [req.params.id, session.sub]);
-      try {
-        await notify(otherUserId, session.sub, "direct_message", "New message", "sent you a message.", "/messages");
-      } catch (notifyError) {
-        console.error("[SOCIAL] Message notification failed:", notifyError.message);
+      const recipients = await pool.query("SELECT user_id FROM social_conversation_members WHERE conversation_id=$1 AND user_id<>$2", [req.params.id, session.sub]);
+      for (const recipient of recipients.rows) {
+        try {
+          const isGroup = conversation.rows[0].conversation_type === "group";
+          await notify(recipient.user_id, session.sub, isGroup ? "group_message" : "direct_message", isGroup ? "New group message" : "New message", isGroup ? "sent a message in your group." : "sent you a message.", "/messages");
+        } catch (notifyError) { console.error("[SOCIAL] Message notification failed:", notifyError.message); }
       }
       res.status(201).json({ ok: true, message: {
         id: String(inserted.rows[0].id), body: inserted.rows[0].body,
