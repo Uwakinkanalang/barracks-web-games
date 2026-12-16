@@ -53,3 +53,8 @@
 .social-empty{padding:16px 10px;border:1px dashed #ffffff18;border-radius:11px;color:var(--muted);font-size:11px;text-align:center}
 @media(max-width:800px){.social-layout{grid-template-columns:1fr}.social-composer{position:static}.social-friends-grid{grid-template-columns:1fr}.social-friends-panel{grid-column:auto}}
 @media(max-width:580px){.social-page-head{align-items:flex-start;flex-direction:column}.social-post{padding:13px}.social-panel{padding:14px}.social-compose-actions select,.social-primary{min-height:42px}.social-comment-form input{font-size:16px}}
+
+@media(max-width:580px){
+ .navlinks.mobile-open{display:flex;position:absolute;top:64px;left:0;right:0;flex-direction:column;gap:4px;padding:10px 12px;background:#0e140f;border-bottom:1px solid #2a382d;box-shadow:0 12px 24px #0008}
+ .navlinks.mobile-open button{text-align:left;width:100%;padding:12px}
+}
