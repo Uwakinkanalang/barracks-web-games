@@ -17,6 +17,12 @@ export function registerSocialRoutes(app, context) {
         await pool.query("CREATE TABLE IF NOT EXISTS social_post_reactions (post_id bigint NOT NULL REFERENCES social_posts(id) ON DELETE CASCADE, user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE, reaction text NOT NULL DEFAULT 'like' CHECK (reaction IN ('like')), created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (post_id, user_id))");
         await pool.query("CREATE TABLE IF NOT EXISTS social_post_comments (id bigserial PRIMARY KEY, post_id bigint NOT NULL REFERENCES social_posts(id) ON DELETE CASCADE, user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE, message text NOT NULL CHECK (char_length(message) BETWEEN 1 AND 500), created_at timestamptz NOT NULL DEFAULT now())");
         await pool.query("CREATE INDEX IF NOT EXISTS social_post_comments_post_idx ON social_post_comments (post_id, created_at ASC, id ASC)");
+        await pool.query("CREATE TABLE IF NOT EXISTS social_conversations (id bigserial PRIMARY KEY, conversation_type text NOT NULL DEFAULT 'direct' CHECK (conversation_type IN ('direct','group')), created_by_user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE, participant_low_user_id bigint REFERENCES game_users(id) ON DELETE CASCADE, participant_high_user_id bigint REFERENCES game_users(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), last_message_at timestamptz, CHECK ((conversation_type='direct' AND participant_low_user_id IS NOT NULL AND participant_high_user_id IS NOT NULL AND participant_low_user_id < participant_high_user_id) OR (conversation_type='group' AND participant_low_user_id IS NULL AND participant_high_user_id IS NULL)), UNIQUE (participant_low_user_id, participant_high_user_id))");
+        await pool.query("CREATE TABLE IF NOT EXISTS social_conversation_members (conversation_id bigint NOT NULL REFERENCES social_conversations(id) ON DELETE CASCADE, user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE, joined_at timestamptz NOT NULL DEFAULT now(), last_read_at timestamptz, PRIMARY KEY (conversation_id, user_id))");
+        await pool.query("CREATE TABLE IF NOT EXISTS social_messages (id bigserial PRIMARY KEY, conversation_id bigint NOT NULL REFERENCES social_conversations(id) ON DELETE CASCADE, sender_user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE, body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000), created_at timestamptz NOT NULL DEFAULT now(), edited_at timestamptz, deleted_at timestamptz)");
+        await pool.query("CREATE INDEX IF NOT EXISTS social_conversation_members_user_idx ON social_conversation_members (user_id, conversation_id)");
+        await pool.query("CREATE INDEX IF NOT EXISTS social_messages_conversation_idx ON social_messages (conversation_id, created_at DESC, id DESC)");
+        await pool.query("CREATE INDEX IF NOT EXISTS social_messages_sender_idx ON social_messages (sender_user_id, created_at DESC)");
       })().catch(error => {
         schemaPromise = null;
         throw error;
@@ -325,4 +331,167 @@ export function registerSocialRoutes(app, context) {
       res.status(500).json({ error: "Could not add your comment." });
     }
   });
+
+  app.get("/api/social/conversations", async (req, res) => {
+    const session = requireSession(req, res);
+    if (!session) return;
+    try {
+      await ensureSchema();
+      const q = await pool.query(
+        "SELECT c.id, other.id AS other_user_id, other.display_name AS other_name, other.avatar_url AS other_avatar, other.profile_slug AS other_slug, " +
+        "last.body AS last_message, last.sender_user_id AS last_sender_user_id, last.created_at AS last_message_created_at, " +
+        "(SELECT COUNT(*)::int FROM social_messages unread WHERE unread.conversation_id=c.id AND unread.deleted_at IS NULL AND unread.sender_user_id<>$1 AND unread.created_at>COALESCE(mine.last_read_at,'epoch'::timestamptz)) AS unread_count " +
+        "FROM social_conversations c " +
+        "JOIN social_conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=$1 " +
+        "JOIN social_conversation_members peer ON peer.conversation_id=c.id AND peer.user_id<>$1 " +
+        "JOIN game_users other ON other.id=peer.user_id " +
+        "LEFT JOIN LATERAL (SELECT m.body,m.sender_user_id,m.created_at FROM social_messages m WHERE m.conversation_id=c.id AND m.deleted_at IS NULL ORDER BY m.created_at DESC,m.id DESC LIMIT 1) last ON true " +
+        "WHERE c.conversation_type='direct' ORDER BY COALESCE(last.created_at,c.updated_at) DESC,c.id DESC LIMIT 100",
+        [session.sub]
+      );
+      res.set("Cache-Control", "no-store");
+      res.json({ conversations: q.rows.map(row => ({
+        id: String(row.id),
+        otherUser: { id: String(row.other_user_id), displayName: row.other_name, avatarUrl: row.other_avatar, profileSlug: row.other_slug },
+        lastMessage: row.last_message || "",
+        lastMessageFromMe: String(row.last_sender_user_id || "") === String(session.sub),
+        lastMessageAt: row.last_message_created_at || null,
+        unreadCount: Number(row.unread_count || 0)
+      }))});
+    } catch (error) {
+      console.error("[SOCIAL] Conversations lookup failed:", error.message);
+      res.status(500).json({ error: "Could not load your messages." });
+    }
+  });
+
+  app.post("/api/social/conversations", async (req, res) => {
+    const session = requireSession(req, res);
+    if (!session) return;
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+    const targetId = String(req.body?.userId || "");
+    if (!/^[1-9]\\d{0,17}$/.test(targetId) || targetId === String(session.sub)) {
+      return res.status(400).json({ error: "Choose a valid friend to message." });
+    }
+    try {
+      await ensureSchema();
+      const friendship = await pool.query(
+        "SELECT 1 FROM social_friendships f WHERE f.status='accepted' AND " +
+        "LEAST(f.requester_user_id,f.addressee_user_id)=LEAST($1::bigint,$2::bigint) AND " +
+        "GREATEST(f.requester_user_id,f.addressee_user_id)=GREATEST($1::bigint,$2::bigint) LIMIT 1",
+        [session.sub, targetId]
+      );
+      if (!friendship.rowCount) return res.status(403).json({ error: "You can only start a message with an accepted friend." });
+      const created = await pool.query(
+        "INSERT INTO social_conversations (created_by_user_id,participant_low_user_id,participant_high_user_id) " +
+        "VALUES ($1,LEAST($1::bigint,$2::bigint),GREATEST($1::bigint,$2::bigint)) " +
+        "ON CONFLICT (participant_low_user_id,participant_high_user_id) DO UPDATE SET updated_at=now() RETURNING id",
+        [session.sub, targetId]
+      );
+      const conversationId = created.rows[0].id;
+      await pool.query(
+        "INSERT INTO social_conversation_members (conversation_id,user_id) " +
+        "SELECT $1,member_id FROM unnest(ARRAY[$2::bigint,$3::bigint]) AS members(member_id) ON CONFLICT DO NOTHING",
+        [conversationId, session.sub, targetId]
+      );
+      res.status(201).json({ ok: true, conversationId: String(conversationId) });
+    } catch (error) {
+      console.error("[SOCIAL] Conversation creation failed:", error.message);
+      res.status(500).json({ error: "Could not open this conversation." });
+    }
+  });
+
+  app.get("/api/social/conversations/:id/messages", async (req, res) => {
+    const session = requireSession(req, res);
+    if (!session) return;
+    if (!/^[1-9]\\d{0,17}$/.test(String(req.params.id || ""))) return res.status(400).json({ error: "Invalid conversation." });
+    const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+    try {
+      await ensureSchema();
+      const member = await pool.query(
+        "SELECT 1 FROM social_conversation_members WHERE conversation_id=$1 AND user_id=$2",
+        [req.params.id, session.sub]
+      );
+      if (!member.rowCount) return res.status(404).json({ error: "Conversation not found." });
+      const q = await pool.query(
+        "SELECT page.id,page.body,page.sender_user_id,page.created_at,u.display_name,u.avatar_url " +
+        "FROM (SELECT id,body,sender_user_id,created_at FROM social_messages WHERE conversation_id=$1 AND deleted_at IS NULL ORDER BY created_at DESC,id DESC LIMIT $2) page " +
+        "JOIN game_users u ON u.id=page.sender_user_id ORDER BY page.created_at ASC,page.id ASC",
+        [req.params.id, limit]
+      );
+      res.set("Cache-Control", "no-store");
+      res.json({ messages: q.rows.map(row => ({
+        id: String(row.id), body: row.body, senderUserId: String(row.sender_user_id),
+        createdAt: row.created_at, sender: { displayName: row.display_name, avatarUrl: row.avatar_url },
+        fromMe: String(row.sender_user_id) === String(session.sub)
+      }))});
+    } catch (error) {
+      console.error("[SOCIAL] Messages lookup failed:", error.message);
+      res.status(500).json({ error: "Could not load this conversation." });
+    }
+  });
+
+  app.post("/api/social/conversations/:id/read", async (req, res) => {
+    const session = requireSession(req, res);
+    if (!session) return;
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+    try {
+      await ensureSchema();
+      const result = await pool.query(
+        "UPDATE social_conversation_members SET last_read_at=now() WHERE conversation_id=$1 AND user_id=$2 RETURNING conversation_id",
+        [req.params.id, session.sub]
+      );
+      if (!result.rowCount) return res.status(404).json({ error: "Conversation not found." });
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("[SOCIAL] Read receipt update failed:", error.message);
+      res.status(500).json({ error: "Could not update the read receipt." });
+    }
+  });
+
+  app.post("/api/social/conversations/:id/messages", async (req, res) => {
+    const session = requireSession(req, res);
+    if (!session) return;
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+    if (!/^[1-9]\\d{0,17}$/.test(String(req.params.id || ""))) return res.status(400).json({ error: "Invalid conversation." });
+    const body = typeof req.body?.body === "string" ? req.body.body.trim() : "";
+    if (!body || body.length > 2000) return res.status(400).json({ error: "Messages must contain 1 to 2,000 characters." });
+    try {
+      await ensureSchema();
+      const conversation = await pool.query(
+        "SELECT c.id,peer.user_id AS other_user_id FROM social_conversations c " +
+        "JOIN social_conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=$2 " +
+        "JOIN social_conversation_members peer ON peer.conversation_id=c.id AND peer.user_id<>$2 " +
+        "WHERE c.id=$1 AND c.conversation_type='direct' LIMIT 1",
+        [req.params.id, session.sub]
+      );
+      if (!conversation.rowCount) return res.status(404).json({ error: "Conversation not found." });
+      const otherUserId = conversation.rows[0].other_user_id;
+      const friendship = await pool.query(
+        "SELECT 1 FROM social_friendships f WHERE f.status='accepted' AND " +
+        "LEAST(f.requester_user_id,f.addressee_user_id)=LEAST($1::bigint,$2::bigint) AND " +
+        "GREATEST(f.requester_user_id,f.addressee_user_id)=GREATEST($1::bigint,$2::bigint) LIMIT 1",
+        [session.sub, otherUserId]
+      );
+      if (!friendship.rowCount) return res.status(403).json({ error: "You must be friends to send messages." });
+      const inserted = await pool.query(
+        "INSERT INTO social_messages (conversation_id,sender_user_id,body) VALUES ($1,$2,$3) RETURNING id,body,created_at",
+        [req.params.id, session.sub, body]
+      );
+      await pool.query("UPDATE social_conversations SET updated_at=now(),last_message_at=now() WHERE id=$1", [req.params.id]);
+      await pool.query("UPDATE social_conversation_members SET last_read_at=now() WHERE conversation_id=$1 AND user_id=$2", [req.params.id, session.sub]);
+      try {
+        await notify(otherUserId, session.sub, "direct_message", "New message", "sent you a message.", "/messages");
+      } catch (notifyError) {
+        console.error("[SOCIAL] Message notification failed:", notifyError.message);
+      }
+      res.status(201).json({ ok: true, message: {
+        id: String(inserted.rows[0].id), body: inserted.rows[0].body,
+        createdAt: inserted.rows[0].created_at, senderUserId: String(session.sub), fromMe: true
+      }});
+    } catch (error) {
+      console.error("[SOCIAL] Message send failed:", error.message);
+      res.status(500).json({ error: "Could not send this message." });
+    }
+  });
+
 }
