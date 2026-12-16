@@ -434,6 +434,7 @@ export function registerSocialRoutes(app, context) {
     const session = requireSession(req, res);
     if (!session) return;
     if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+    if (!/^[1-9][0-9]{0,17}$/.test(String(req.params.id || ""))) return res.status(400).json({ error: "Invalid conversation." });
     try {
       await ensureSchema();
       const result = await pool.query(
