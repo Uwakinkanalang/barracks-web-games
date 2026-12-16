@@ -449,6 +449,28 @@ export function registerSocialRoutes(app, context) {
     }
   });
 
+  app.delete("/api/social/messages/:id", async (req, res) => {
+    const session = requireSession(req, res);
+    if (!session) return;
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+    if (!/^[1-9][0-9]{0,17}$/.test(String(req.params.id || ""))) return res.status(400).json({ error: "Invalid message." });
+    try {
+      await ensureSchema();
+      const removed = await pool.query(
+        "UPDATE social_messages m SET deleted_at=now() " +
+        "WHERE m.id=$1 AND m.sender_user_id=$2 AND m.deleted_at IS NULL " +
+        "AND EXISTS (SELECT 1 FROM social_conversation_members cm WHERE cm.conversation_id=m.conversation_id AND cm.user_id=$2) " +
+        "RETURNING m.conversation_id",
+        [req.params.id, session.sub]
+      );
+      if (!removed.rowCount) return res.status(404).json({ error: "Message not found or you cannot delete it." });
+      res.json({ ok: true, conversationId: String(removed.rows[0].conversation_id) });
+    } catch (error) {
+      console.error("[SOCIAL] Message deletion failed:", error.message);
+      res.status(500).json({ error: "Could not delete this message." });
+    }
+  });
+
   app.post("/api/social/conversations/:id/messages", async (req, res) => {
     const session = requireSession(req, res);
     if (!session) return;
