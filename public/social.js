@@ -304,7 +304,27 @@
           if (!message.fromMe) row.append(avatar(message.sender.avatarUrl, message.sender.displayName));
           const bubble = make("div", "social-message-bubble");
           bubble.append(make("div", "", message.body));
-          bubble.append(make("small", "", timeLabel(message.createdAt)));
+          const messageMeta = make("div", "social-message-meta");
+          messageMeta.append(make("small", "", timeLabel(message.createdAt)));
+          if (message.fromMe) {
+            const remove = make("button", "social-message-delete", "Delete");
+            remove.type = "button";
+            remove.setAttribute("aria-label", "Delete your message");
+            remove.addEventListener("click", async () => {
+              if (!window.confirm("Delete this message for everyone?")) return;
+              remove.disabled = true;
+              try {
+                await api("/api/social/messages/" + encodeURIComponent(message.id), { method: "DELETE" });
+                await loadConversationMessages(false);
+                await loadConversations();
+              } catch (error) {
+                window.alert(error.message);
+                remove.disabled = false;
+              }
+            });
+            messageMeta.append(remove);
+          }
+          bubble.append(messageMeta);
           row.append(bubble);
           target.append(row);
         });
