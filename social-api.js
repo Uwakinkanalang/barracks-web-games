@@ -18,6 +18,7 @@ export function registerSocialRoutes(app, context) {
         await pool.query("CREATE TABLE IF NOT EXISTS social_post_comments (id bigserial PRIMARY KEY, post_id bigint NOT NULL REFERENCES social_posts(id) ON DELETE CASCADE, user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE, message text NOT NULL CHECK (char_length(message) BETWEEN 1 AND 500), created_at timestamptz NOT NULL DEFAULT now())");
         await pool.query("CREATE INDEX IF NOT EXISTS social_post_comments_post_idx ON social_post_comments (post_id, created_at ASC, id ASC)");
         await pool.query("CREATE TABLE IF NOT EXISTS social_conversations (id bigserial PRIMARY KEY, conversation_type text NOT NULL DEFAULT 'direct' CHECK (conversation_type IN ('direct','group')), created_by_user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE, participant_low_user_id bigint REFERENCES game_users(id) ON DELETE CASCADE, participant_high_user_id bigint REFERENCES game_users(id) ON DELETE CASCADE, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), last_message_at timestamptz, CHECK ((conversation_type='direct' AND participant_low_user_id IS NOT NULL AND participant_high_user_id IS NOT NULL AND participant_low_user_id < participant_high_user_id) OR (conversation_type='group' AND participant_low_user_id IS NULL AND participant_high_user_id IS NULL)), UNIQUE (participant_low_user_id, participant_high_user_id))");
+        await pool.query("ALTER TABLE social_conversations ADD COLUMN IF NOT EXISTS group_name text");
         await pool.query("CREATE TABLE IF NOT EXISTS social_conversation_members (conversation_id bigint NOT NULL REFERENCES social_conversations(id) ON DELETE CASCADE, user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE, joined_at timestamptz NOT NULL DEFAULT now(), last_read_at timestamptz, PRIMARY KEY (conversation_id, user_id))");
         await pool.query("CREATE TABLE IF NOT EXISTS social_messages (id bigserial PRIMARY KEY, conversation_id bigint NOT NULL REFERENCES social_conversations(id) ON DELETE CASCADE, sender_user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE, body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000), created_at timestamptz NOT NULL DEFAULT now(), edited_at timestamptz, deleted_at timestamptz)");
         await pool.query("CREATE INDEX IF NOT EXISTS social_conversation_members_user_idx ON social_conversation_members (user_id, conversation_id)");
@@ -361,6 +362,45 @@ export function registerSocialRoutes(app, context) {
     } catch (error) {
       console.error("[SOCIAL] Conversations lookup failed:", error.message);
       res.status(500).json({ error: "Could not load your messages." });
+    }
+  });
+
+  app.post("/api/social/groups", async (req, res) => {
+    const session = requireSession(req, res);
+    if (!session) return;
+    if (!sameOrigin(req)) return res.status(403).json({ error: "Request origin could not be verified." });
+    const name = typeof req.body?.name === "string" ? req.body.name.trim().slice(0,60) : "";
+    const rawIds = Array.isArray(req.body?.memberIds) ? req.body.memberIds : [];
+    const memberIds = [...new Set(rawIds.map(value => String(value)))].filter(value => /^[1-9][0-9]{0,17}$/.test(value) && value !== String(session.sub));
+    if (!name) return res.status(400).json({ error: "Give your group a name." });
+    if (memberIds.length < 2 || memberIds.length > 20) return res.status(400).json({ error: "Choose between 2 and 20 friends." });
+    try {
+      await ensureSchema();
+      const friends = await pool.query(
+        "SELECT u.id FROM game_users u WHERE u.id=ANY($2::bigint[]) AND EXISTS (" +
+        "SELECT 1 FROM social_friendships f WHERE f.status='accepted' AND " +
+        "LEAST(f.requester_user_id,f.addressee_user_id)=LEAST(u.id,$1::bigint) AND " +
+        "GREATEST(f.requester_user_id,f.addressee_user_id)=GREATEST(u.id,$1::bigint))",
+        [session.sub, memberIds]
+      );
+      if (friends.rowCount !== memberIds.length) return res.status(403).json({ error: "Groups can only include your accepted friends." });
+      const created = await pool.query(
+        "INSERT INTO social_conversations (conversation_type,created_by_user_id,group_name) VALUES ('group',$1,$2) RETURNING id",
+        [session.sub, name]
+      );
+      const conversationId = created.rows[0].id;
+      await pool.query(
+        "INSERT INTO social_conversation_members (conversation_id,user_id) SELECT $1,member_id FROM unnest($2::bigint[]) AS member_id ON CONFLICT DO NOTHING",
+        [conversationId, [String(session.sub), ...memberIds]]
+      );
+      for (const friendId of memberIds) {
+        try { await notify(friendId, session.sub, "group_message", "Added to a group", "added you to " + name + ".", "/messages"); }
+        catch (notifyError) { console.error("[SOCIAL] Group notification failed:", notifyError.message); }
+      }
+      res.status(201).json({ ok: true, conversationId: String(conversationId) });
+    } catch (error) {
+      console.error("[SOCIAL] Group creation failed:", error.message);
+      res.status(500).json({ error: "Could not create this group." });
     }
   });
 
