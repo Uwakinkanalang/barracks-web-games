@@ -252,14 +252,14 @@ function activateTab(tab,updateHistory=false){
  if(updateHistory&&path!==tabRoutes[tab])history.pushState({tab}, "", tabRoutes[tab]);
 }
 function tabFromLocation(){return routeTabs[window.location.pathname]||"market";}
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.tab,true)));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{activateTab(b.dataset.tab,true);document.querySelector(".navlinks")?.classList.remove("mobile-open");}));
 const initialTab=routeTabs[window.location.pathname]||new URLSearchParams(window.location.search).get("tab")||"home";
 activateTab(initialTab);
 if(window.location.pathname==="/"||window.location.pathname==="/index.html"||window.location.pathname==="/friends-market")history.replaceState({tab:"home"},"","/home");
 window.addEventListener("popstate",()=>activateTab(tabFromLocation()));
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));document.dispatchEvent(new CustomEvent("market-filter",{detail:b.dataset.filter}));}));
 document.getElementById("search").addEventListener("input",e=>document.dispatchEvent(new CustomEvent("market-search",{detail:e.target.value})));
-document.getElementById("menuBtn").addEventListener("click",()=>toast("Use the navigation tabs to explore the market."));
+document.getElementById("menuBtn").addEventListener("click",()=>{const nav=document.querySelector(".navlinks");if(nav)nav.classList.toggle("mobile-open");});
 ;
 const authBtn=document.getElementById("authBtn");
 async function refreshAuth(){
