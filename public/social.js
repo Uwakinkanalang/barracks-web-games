@@ -46,19 +46,44 @@
     return item;
   }
 
-  async function loadFeed() {
+  let feedOffset = 0;
+  let feedLoading = false;
+  const feedPageSize = 30;
+
+  async function loadFeed(reset = true) {
     const target = $("socialFeed");
-    if (!target) return;
-    try {
-      const data = await api("/api/social/feed");
+    const moreButton = $("socialLoadMore");
+    if (!target || feedLoading) return;
+    if (reset) {
+      feedOffset = 0;
       target.replaceChildren();
-      if (!data.posts.length) {
+    }
+    feedLoading = true;
+    if (moreButton) { moreButton.disabled = true; moreButton.textContent = "Loading…"; }
+    try {
+      const data = await api("/api/social/feed?limit=" + feedPageSize + "&offset=" + feedOffset);
+      const posts = Array.isArray(data.posts) ? data.posts : [];
+      if (reset && !posts.length) {
         empty(target, "No posts yet. Share the first update with the Barracks community.");
-        return;
+      } else {
+        posts.forEach(post => target.append(renderPost(post)));
       }
-      data.posts.forEach(post => target.append(renderPost(post)));
-    } catch (error) { empty(target, error.message); }
+      feedOffset += posts.length;
+      if (moreButton) {
+        moreButton.hidden = posts.length < feedPageSize;
+        moreButton.textContent = "Load more posts";
+      }
+    } catch (error) {
+      if (reset) empty(target, error.message);
+      else window.alert(error.message);
+      if (moreButton) moreButton.textContent = "Try again";
+    } finally {
+      feedLoading = false;
+      if (moreButton) moreButton.disabled = false;
+    }
   }
+
+  $("socialLoadMore")?.addEventListener("click", () => loadFeed(false));
 
   function renderPost(post) {
     const card = make("article", "social-post");
