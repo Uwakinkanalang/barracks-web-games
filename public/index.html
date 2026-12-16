@@ -151,7 +151,7 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
 .public-profile-hero .heart-button{position:absolute;top:20px;right:20px;margin:0;z-index:3;min-height:36px;padding:0 14px}
 @media(max-width:680px){.public-profile-hero .heart-button{top:12px;right:12px;min-height:32px;padding:0 10px;font-size:10px}}
 </style>
-<meta name="robots" content="index,follow"><link rel="stylesheet" href="/social.css?v=4">
+<meta name="robots" content="index,follow"><link rel="stylesheet" href="/social.css?v=5">
 </head>
 <body>
 <header><div class="wrap nav">
@@ -170,7 +170,7 @@ header{height:72px;border-bottom:1px solid #2a382d;background:#0e140feF;backdrop
      <div class="social-compose-actions"><select id="socialPostVisibility" aria-label="Post audience"><option value="friends">Friends</option><option value="public">Public</option></select><button class="social-primary" id="socialPublishButton" type="button">Publish post</button></div>
      <small>Text posts are ready now. Photo and video uploads will come in a later phase.</small>
     </section>
-    <section class="social-feed-column"><div class="social-section-title">Latest updates</div><div id="socialFeed"><div class="empty">Sign in to see the Barracks feed.</div></div></section>
+    <section class="social-feed-column"><div class="social-section-title">Latest updates</div><div id="socialFeed"><div class="empty">Sign in to see the Barracks feed.</div></div><button id="socialLoadMore" class="social-primary social-load-more" type="button" hidden>Load more posts</button></section>
    </div>
   </section>
   <section id="friends" class="section">
@@ -309,7 +309,7 @@ authBtn.addEventListener("click",async()=>{
 refreshAuth();
 </script>
 <script src="/market.js?v=owner-public-profile-20261210"></script>
-<script src="/social.js?v=4"></script>
+<script src="/social.js?v=5"></script>
 <script>
 (async function loadRankingsFallback() {
   const groups = [
