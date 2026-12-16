@@ -102,3 +102,8 @@
 .social-message-delete{border:0;background:transparent;color:#a7b6a8;font-size:10px;padding:2px 4px;cursor:pointer}
 .social-message-delete:hover{color:#ff9a9a;text-decoration:underline}
 .social-message-delete:disabled{opacity:.5;cursor:wait}
+
+.social-group-person{display:flex;align-items:center;gap:9px;padding:8px;border:1px solid #ffffff10;background:#ffffff05;border-radius:10px;color:#e7eee4;font-size:11px;cursor:pointer}
+.social-group-person input{accent-color:var(--green);width:16px;height:16px;flex:none}
+.social-group-person .social-avatar{width:32px;height:32px;flex-basis:32px;border-radius:10px}
+.social-inbox #socialCreateGroup{width:100%;margin:2px 0 8px}
