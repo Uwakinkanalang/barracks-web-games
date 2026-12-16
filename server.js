@@ -617,20 +617,30 @@ async function ensureProfileAboutMe() {
   )`);
 }
 
+let marketNotificationsSchemaPromise = null;
+
 async function ensureMarketNotifications() {
-  await pool.query(`CREATE TABLE IF NOT EXISTS market_notifications (
-    id bigserial PRIMARY KEY,
-    user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE,
-    actor_user_id bigint REFERENCES game_users(id) ON DELETE SET NULL,
-    type text NOT NULL,
-    title text NOT NULL,
-    message text NOT NULL,
-    link text,
-    read_at timestamptz,
-    created_at timestamptz NOT NULL DEFAULT now()
-  )`);
-  await pool.query("CREATE INDEX IF NOT EXISTS market_notifications_user_created_idx ON market_notifications (user_id, created_at DESC)");
-  await pool.query("CREATE INDEX IF NOT EXISTS market_notifications_unread_idx ON market_notifications (user_id, created_at DESC) WHERE read_at IS NULL");
+  if (!marketNotificationsSchemaPromise) {
+    marketNotificationsSchemaPromise = (async () => {
+      await pool.query(`CREATE TABLE IF NOT EXISTS market_notifications (
+        id bigserial PRIMARY KEY,
+        user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE,
+        actor_user_id bigint REFERENCES game_users(id) ON DELETE SET NULL,
+        type text NOT NULL,
+        title text NOT NULL,
+        message text NOT NULL,
+        link text,
+        read_at timestamptz,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`);
+      await pool.query("CREATE INDEX IF NOT EXISTS market_notifications_user_created_idx ON market_notifications (user_id, created_at DESC)");
+      await pool.query("CREATE INDEX IF NOT EXISTS market_notifications_unread_idx ON market_notifications (user_id, created_at DESC) WHERE read_at IS NULL");
+    })().catch(error => {
+      marketNotificationsSchemaPromise = null;
+      throw error;
+    });
+  }
+  return marketNotificationsSchemaPromise;
 }
 
 app.get("/api/profile", async (req, res) => {
