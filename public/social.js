@@ -46,7 +46,7 @@
     return item;
   }
 
-  let feedOffset = 0;
+  let feedCursor = "";
   let feedLoading = false;
   const feedPageSize = 30;
 
@@ -55,22 +55,24 @@
     const moreButton = $("socialLoadMore");
     if (!target || feedLoading) return;
     if (reset) {
-      feedOffset = 0;
+      feedCursor = "";
       target.replaceChildren();
     }
     feedLoading = true;
     if (moreButton) { moreButton.disabled = true; moreButton.textContent = "Loading…"; }
     try {
-      const data = await api("/api/social/feed?limit=" + feedPageSize + "&offset=" + feedOffset);
+      const params = new URLSearchParams({ limit: String(feedPageSize) });
+      if (feedCursor) params.set("cursor", feedCursor);
+      const data = await api("/api/social/feed?" + params.toString());
       const posts = Array.isArray(data.posts) ? data.posts : [];
       if (reset && !posts.length) {
         empty(target, "No posts yet. Share the first update with the Barracks community.");
       } else {
         posts.forEach(post => target.append(renderPost(post)));
       }
-      feedOffset += posts.length;
+      feedCursor = data.nextCursor || "";
       if (moreButton) {
-        moreButton.hidden = posts.length < feedPageSize;
+        moreButton.hidden = !data.hasMore;
         moreButton.textContent = "Load more posts";
       }
     } catch (error) {
@@ -506,11 +508,17 @@
 
   showConversationHeader("Select a conversation", "Your private messages will appear here.");
   loadConversations();
+  let messageRefreshRunning = false;
   window.setInterval(async () => {
-    if (document.visibilityState !== "visible") return;
-    await loadConversations();
-    if (activeConversationId) await loadConversationMessages(false);
-  }, 6000);
+    if (document.visibilityState !== "visible" || messageRefreshRunning) return;
+    messageRefreshRunning = true;
+    try {
+      await loadConversations();
+      if (activeConversationId) await loadConversationMessages(false);
+    } finally {
+      messageRefreshRunning = false;
+    }
+  }, 15000);
 
   loadFeed();
   loadFriends();
