@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS social_conversations (
   id bigserial PRIMARY KEY,
   conversation_type text NOT NULL DEFAULT 'direct' CHECK (conversation_type IN ('direct','group')),
   created_by_user_id bigint NOT NULL REFERENCES game_users(id) ON DELETE CASCADE,
+  group_name text,
   participant_low_user_id bigint REFERENCES game_users(id) ON DELETE CASCADE,
   participant_high_user_id bigint REFERENCES game_users(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),
