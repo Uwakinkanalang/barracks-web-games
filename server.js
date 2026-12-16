@@ -3,6 +3,7 @@ import pg from "pg";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { registerSocialRoutes } from "./social-api.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -1523,6 +1524,8 @@ app.get("/api/marketplace", async (req, res) => {
 
 app.get("/friends-market", (_req, res) => res.sendFile(path.join(root, "public", "index.html")));
 app.use((_req, res) => res.sendFile(path.join(root, "public", "index.html")));
+registerSocialRoutes(app, { pool, requireSession, sameOrigin, ensureMarketNotifications });
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log("Friends Market listening on " + PORT);
   if (pool) {
