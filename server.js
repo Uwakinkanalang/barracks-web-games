@@ -530,7 +530,7 @@ async function applyInactivityDepreciation() {
       : previous === 2 && tier >= 3 ? (0.90 / 0.95) : 1;
     if (factor < 1) {
       await pool.query(
-        "UPDATE market_listings SET price_bcash = GREATEST(1000, FLOOR(price_bcash * $2)), updated_at = now() WHERE id = $1",
+        "UPDATE market_listings SET price_bcash = GREATEST(1000, FLOOR(price_bcash * $2::numeric)), updated_at = now() WHERE id = $1",
         [row.listing_id, factor]
       );
     }
